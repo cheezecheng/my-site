@@ -1,0 +1,24 @@
+{
+  "event": "CK 年終尾牙",
+  "owner": "柯瑩蔓",
+  "note": "抽獎資料檔：請將 pools（獎項）與 employees（員工名單）改成實際內容。中獎者會自動從剩餘名單剔除，一人限中一獎。",
+  "pools": [
+    { "id": 1, "name": "特別獎", "en": "SPECIAL PRIZE", "count": 1, "color": "#ffd60a" },
+    { "id": 2, "name": "頭獎", "en": "GRAND PRIZE", "count": 1, "color": "#ff375f" },
+    { "id": 3, "name": "二獎", "en": "SECOND PRIZE", "count": 2, "color": "#ff9f0a" },
+    { "id": 4, "name": "三獎", "en": "THIRD PRIZE", "count": 3, "color": "#30d158" },
+    { "id": 5, "name": "陽光普照獎", "en": "PARTICIPATION", "count": 5, "color": "#0a84ff" }
+  ],
+  "employees": [
+    { "name": "張小美", "dept": "行政部", "no": "A001" },
+    { "name": "李大同", "dept": "業務部", "no": "B002" },
+    { "name": "王小明", "dept": "研發部", "no": "R003" },
+    { "name": "陳冠傑", "dept": "製造部", "no": "M004" },
+    { "name": "林怡君", "dept": "人資部", "no": "H005" },
+    { "name": "黃志強", "dept": "採購部", "no": "P006" },
+    { "name": "吳佩珊", "dept": "財務部", "no": "F007" },
+    { "name": "劉建宏", "dept": "資訊部", "no": "I008" },
+    { "name": "鄭雅婷", "dept": "行銷部", "no": "K009" },
+    { "name": "蔡孟哲", "dept": "業務部", "no": "B010" }
+  ]
+}

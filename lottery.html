@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CK · 尾牙抽獎</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-2: #161617;
+      --card: rgba(255,255,255,0.06);
+      --card-hover: rgba(255,255,255,0.1);
+      --border: rgba(255,255,255,0.12);
+      --text: #f5f5f7;
+      --text-2: #86868b;
+      --accent: #2997ff;
+      --gold: #ffd60a;
+      --red: #ff375f;
+      --green: #30d158;
+      --radius: 18px;
+      --radius-lg: 28px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                   "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* ===== 導覽 ===== */
+    .nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(22,22,23,0.8);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .nav-inner {
+      max-width: 1180px; margin: 0 auto; padding: 12px 22px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 17px; font-weight: 600; letter-spacing: -0.2px;
+      color: var(--text); text-decoration: none;
+    }
+    .logo .ck-badge {
+      background: linear-gradient(120deg, #ff375f, #ffd60a);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 28px; }
+    .nav-links a {
+      color: var(--text-2); text-decoration: none; font-size: 12px;
+      letter-spacing: 0.3px; transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a.active { color: var(--text); font-weight: 600; }
+    /* ===== Hero ===== */
+    .hero {
+      min-height: 34vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 140px 24px 40px; position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ""; position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 0%, rgba(255,55,95,0.13), transparent),
+        radial-gradient(ellipse 55% 40% at 78% 88%, rgba(255,214,10,0.08), transparent);
+      pointer-events: none;
+    }
+    .hero .brand {
+      font-size: 14px; font-weight: 600; letter-spacing: 4px;
+      background: linear-gradient(120deg, #ff375f, #ffd60a);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: clamp(44px, 7vw, 84px); font-weight: 700; letter-spacing: -2px; line-height: 1.02;
+      background: linear-gradient(180deg, #ffffff 35%, #86868b);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; margin-bottom: 8px;
+    }
+    .hero h1 .dot {
+      background: linear-gradient(120deg, #ff375f, #ffd60a);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero .subtitle { font-size: clamp(16px, 2.2vw, 22px); color: var(--text-2); font-weight: 500; }
+    /* ===== 舞台（抽獎主畫面） ===== */
+    .stage { max-width: 1180px; margin: 8px auto 0; padding: 0 24px; }
+    .prize-panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 26px 24px;
+      backdrop-filter: blur(20px); text-align: center; position: relative;
+    }
+    .prize-panel .prize-label { font-size: 13px; letter-spacing: 3px; color: var(--text-2); font-weight: 600; }
+    .prize-panel .prize-name { font-size: clamp(30px, 5vw, 52px); font-weight: 800; letter-spacing: -1px; margin: 6px 0 2px; }
+    .prize-panel .prize-en { font-size: 13px; letter-spacing: 2px; color: var(--text-2); }
+    .prize-panel .prize-meta { margin-top: 10px; font-size: 13px; color: var(--text-2); }
+    .prize-panel .prize-meta b { color: var(--text); font-weight: 700; }
+    /* 滾動名單 */
+    .roller {
+      margin-top: 18px; height: 150px;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border); border-radius: 20px;
+      overflow: hidden; position: relative;
+    }
+    #rollList {
+      display: flex; flex-direction: column; justify-content: center;
+      height: 100%; padding: 6px 0;
+    }
+    .roll-item {
+      height: 50px; line-height: 50px; font-size: 26px; font-weight: 700;
+      letter-spacing: 0.5px; text-align: center; white-space: nowrap;
+      transition: opacity 0.15s;
+    }
+    .roll-item .dept { font-size: 14px; color: var(--text-2); font-weight: 400; margin-left: 10px; }
+    .roller.done #rollList { justify-content: center; }
+    /* 揭曉動畫 */
+    .reveal {
+      position: absolute; inset: 0; display: none;
+      align-items: center; justify-content: center; flex-direction: column;
+      background: linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.85));
+      border-radius: 20px; z-index: 5;
+    }
+    .reveal.show { display: flex; animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .reveal .rv-name {
+      font-size: clamp(40px, 6vw, 68px); font-weight: 800; letter-spacing: -1px;
+      background: linear-gradient(120deg, #ffd60a, #ffffff);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .reveal .rv-sub { margin-top: 8px; font-size: 16px; color: var(--text-2); }
+    .reveal .rv-dept { margin-top: 4px; font-size: 15px; color: var(--text); }
+    .reveal .rv-tag {
+      margin-top: 14px; padding: 6px 18px; border-radius: 980px; font-size: 13px; font-weight: 700;
+      letter-spacing: 2px; color: #000;
+    }
+    /* ===== 控制列 ===== */
+    .controls { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+    .btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      font-size: 14px; font-family: inherit; font-weight: 600;
+      padding: 12px 22px; border-radius: 980px; cursor: pointer;
+      backdrop-filter: blur(10px); transition: all 0.2s;
+    }
+    .btn:hover { background: var(--card-hover); border-color: rgba(255,255,255,0.3); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.primary {
+      background: linear-gradient(120deg, #ff375f, #ff9f0a); border-color: transparent; color: #fff;
+      font-size: 17px; padding: 14px 34px;
+    }
+    .btn.primary:hover { filter: brightness(1.1); }
+    .btn.big { width: 220px; }
+    .btn svg { width: 15px; height: 15px; fill: currentColor; vertical-align: -2px; margin-right: 6px; }
+    .kbd-hint { text-align: center; margin-top: 10px; font-size: 12px; color: var(--text-2); }
+    .kbd-hint kbd {
+      background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+      border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 11px;
+    }
+    /* ===== 獎項清單 ===== */
+    .section-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; margin: 40px 0 4px; }
+    .section-sub { font-size: 13px; color: var(--text-2); margin-bottom: 16px; }
+    .prize-cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .prize-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px;
+      backdrop-filter: blur(10px); border-top: 3px solid var(--pc, #2997ff);
+      transition: transform 0.2s;
+    }
+    .prize-card:hover { transform: translateY(-2px); }
+    .prize-card .pc-name { font-size: 16px; font-weight: 700; }
+    .prize-card .pc-progress { margin-top: 8px; font-size: 12px; color: var(--text-2); }
+    .prize-card .pc-bar { margin-top: 6px; height: 6px; border-radius: 980px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .prize-card .pc-bar > div { height: 100%; border-radius: 980px; background: var(--pc, #2997ff); transition: width 0.4s; }
+    .prize-card.done { opacity: 0.55; }
+    .prize-card .pc-winners { margin-top: 8px; font-size: 12px; color: var(--text); line-height: 1.6; }
+    /* ===== 中獎紀錄 ===== */
+    .records {
+      margin: 30px 0 90px; background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 24px; backdrop-filter: blur(20px);
+    }
+    .records h3 { font-size: 18px; font-weight: 700; margin-bottom: 14px; }
+    .records .tbl-scroll { overflow-x: auto; }
+    table.rec { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 480px; }
+    table.rec th, table.rec td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    table.rec th { color: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: 0.5px; }
+    table.rec td:last-child { text-align: right; }
+    /* ===== 匯入面板 ===== */
+    .import-panel { max-width: 1180px; margin: 0 auto; padding: 0 24px; display: none; }
+    .import-panel.show { display: block; }
+    .import-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; backdrop-filter: blur(20px); margin-bottom: 20px;
+    }
+    .import-box h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    .import-box p { font-size: 13px; color: var(--text-2); line-height: 1.7; margin-bottom: 12px; }
+    .import-box textarea {
+      width: 100%; min-height: 180px; background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border); border-radius: 12px; color: var(--text);
+      font-family: Consolas, "SF Mono", monospace; font-size: 12px; line-height: 1.6;
+      padding: 12px; resize: vertical; outline: none; margin-bottom: 14px;
+    }
+    .import-box textarea:focus { border-color: rgba(255,55,95,0.6); }
+    .import-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    /* ===== 狀態/頁尾 ===== */
+    .status { text-align: center; min-height: 22px; font-size: 14px; color: var(--text-2); margin: 16px 0 0; }
+    .status.error { color: #ff6b6b; }
+    .status.ok { color: var(--green); }
+    .footer {
+      border-top: 1px solid rgba(255,255,255,0.08); background: var(--bg-2);
+      padding: 36px 24px; text-align: center; font-size: 12px; color: var(--text-2);
+    }
+    @media (max-width: 768px) {
+      .nav-links { gap: 14px; }
+      .hero { padding-top: 120px; padding-bottom: 30px; }
+      .roller { height: 120px; }
+      .roll-item { height: 40px; line-height: 40px; font-size: 20px; }
+      .btn.big { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="logo" href="index.html">
+        <svg viewBox="0 0 384 512" style="width:18px;height:18px;fill:#f5f5f7"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.7-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 26.2 4.3 54.4Q13.9 385.8 39.3 405c11.3 9 24.8 13.4 40.7 13.4 13.6 0 32.1-9.6 43.6-9.6 11.9 0 28.9 9.9 47.3 9.9 15.6 0 29.5-4.6 41.7-13.8 20.5-14.7 28.9-36.6 25.2-60.3zM227.9 88.4c19.9-24.1 17.8-47.2 16.4-53.4-17.2 1.1-37.7 12.4-49.4 26.1-10.7 12.4-21.2 32.2-16.2 51.2 19.6 1.6 38.5-8.5 49.2-23.9z"/></svg>
+        <span><span class="ck-badge">CK</span> · 尾牙抽獎</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">天氣</a>
+        <a href="ck.html">CK 課表</a>
+        <a href="lottery.html" class="active">尾牙抽獎</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="brand">CK · ANNUAL PARTY LOTTERY</div>
+    <h1>尾牙抽獎<span class="dot">.</span></h1>
+    <p class="subtitle" id="subtitle">今晚，誰是幸運兒？</p>
+  </section>
+
+  <!-- 舞台 -->
+  <section class="stage">
+    <div class="status" id="status">載入抽獎資料中…</div>
+    <div class="prize-panel">
+      <div class="prize-label">CURRENT PRIZE</div>
+      <div class="prize-name" id="prizeName">—</div>
+      <div class="prize-en" id="prizeEn">—</div>
+      <div class="prize-meta" id="prizeMeta">剩餘名單 <b id="remainCount">0</b> 人</div>
+
+      <!-- 滾動名單 -->
+      <div class="roller" id="roller">
+        <div id="rollList"></div>
+        <div class="reveal" id="reveal">
+          <div class="rv-tag" id="rvTag" style="background:#ffd60a;color:#000">得獎者</div>
+          <div class="rv-name" id="rvName"></div>
+          <div class="rv-dept" id="rvDept"></div>
+          <div class="rv-sub" id="rvSub"></div>
+        </div>
+      </div>
+
+      <!-- 控制列 -->
+      <div class="controls">
+        <button class="btn primary big" id="btnDraw">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span id="btnDrawText">開始抽獎</span>
+        </button>
+        <button class="btn" id="btnPrev" disabled>
+          <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>上一獎項
+        </button>
+        <button class="btn" id="btnNext" disabled>
+          <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>下一獎項
+        </button>
+        <button class="btn" onclick="resetAll()">
+          <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z"/></svg>全部重來
+        </button>
+      </div>
+      <div class="kbd-hint">快捷鍵：<kbd>空白鍵</kbd> 抽獎／停止　<kbd>←</kbd> 上一獎　<kbd>→</kbd> 下一獎　<kbd>R</kbd> 重抽本獎</div>
+    </div>
+
+    <!-- 獎項進度 -->
+    <h2 class="section-title">獎項</h2>
+    <p class="section-sub">依序抽獎，一人限中一獎；中獎者自動從剩餘名單剔除。</p>
+    <div class="prize-cards" id="prizeCards"></div>
+
+    <!-- 中獎紀錄 -->
+    <div class="records">
+      <h3>中獎紀錄</h3>
+      <div class="tbl-scroll">
+        <table class="rec">
+          <thead>
+            <tr><th>序號</th><th>獎項</th><th>姓名</th><th>部門</th><th>工號</th></tr>
+          </thead>
+          <tbody id="recBody"><tr><td colspan="5" style="color:var(--text-2);text-align:center">尚未抽出任何獎項</td></tr></tbody>
+        </table>
+      </div>
+      <div class="import-actions" style="margin-top:16px">
+        <button class="btn" onclick="exportCSV()">
+          <svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3zM4 18h16v2H4z"/></svg>匯出中獎名單 CSV
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 匯入面板 -->
+  <div class="import-panel" id="importPanel">
+    <div class="import-box">
+      <h3>匯入 / 編輯抽獎資料</h3>
+      <p>貼上 JSON（格式見 <code>assets/lottery_data.json</code>）。獎項含 name/count/color，員工含 name/dept/no。</p>
+      <textarea id="importArea" spellcheck="false"></textarea>
+      <div class="import-actions">
+        <button class="btn primary" onclick="applyImport()">套用並載入</button>
+        <button class="btn" onclick="toggleImport()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="footer">
+    <div>CK · 尾牙抽獎系統 · Apple 設計風格致敬</div>
+    <div>一人限中一獎 · 中獎者自動剔除 · 名單可隨時匯入更新</div>
+  </footer>
+
+  <script>
+  // ===== 狀態 =====
+  let data = null;          // 原始資料（含 pools / employees）
+  let poolIdx = 0;          // 目前獎項索引
+  let remaining = [];       // 剩餘可抽名單
+  let winners = [];         // 中獎紀錄 [{poolName, name, dept, no}]
+  let rolling = false;      // 是否滾動中
+  let rollTimer = null;
+  let rollInterval = null;
+  let currentWinner = null;
+
+  const $ = id => document.getElementById(id);
+
+  // ===== 載入資料 =====
+  async function loadData() {
+    const status = $("status");
+    try {
+      const resp = await fetch("assets/lottery_data.json", { cache: "no-store" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      data = await resp.json();
+      initGame();
+      status.textContent = "抽獎資料載入成功（資料來源：lottery_data.json）";
+      status.className = "status ok";
+    } catch (err) {
+      status.textContent = "無法載入抽獎資料：請確認透過 Web Server 開啟（直接開檔案不行）";
+      status.className = "status error";
+    }
+  }
+
+  function initGame() {
+    poolIdx = 0;
+    winners = [];
+    remaining = data.employees.map(e => ({ ...e }));
+    renderPrizes();
+    renderRecords();
+    updateStage();
+  }
+
+  // ===== 舞台 =====
+  function updateStage() {
+    const pool = data.pools[poolIdx];
+    if (!pool) return;
+    $("prizeName").textContent = pool.name;
+    $("prizeEn").textContent = pool.en || "";
+    $("prizeMeta").innerHTML = "剩餘名單 <b id='remainCount'>" + remaining.length + "</b> 人";
+    const drawn = winners.filter(w => w.pool === pool.id).length;
+    updatePrizeCards();
+    setBtn("btnNext", poolIdx < data.pools.length - 1, "下一獎項");
+    setBtn("btnPrev", poolIdx > 0, "上一獎項");
+    setBtn("btnDraw", true);
+    $("btnDrawText").textContent = "開始抽獎";
+    hideReveal();
+    resetRoller();
+    if (drawn >= pool.count) {
+      $("btnDraw").disabled = true;
+      $("btnDrawText").textContent = "本獎已抽完";
+    }
+  }
+
+  function setBtn(id, enabled, label) {
+    const b = $(id);
+    b.disabled = !enabled;
+    // 保留原本內容（含 svg），只改文字節點
+    if (label) {
+      const spans = b.querySelectorAll("span");
+      if (spans.length) spans[spans.length - 1].textContent = label;
+    }
+  }
+
+  // ===== 滾動 / 抽獎 =====
+  function resetRoller() {
+    stopRoll();
+    const list = $("rollList");
+    list.innerHTML = "";
+    const roller = $("roller");
+    roller.classList.remove("done");
+  }
+
+  function fillRoller(count) {
+    const list = $("rollList");
+    list.innerHTML = "";
+    for (let i = 0; i < count; i++) {
+      const e = remaining.length ? remaining[Math.floor(Math.random() * remaining.length)] : null;
+      const div = document.createElement("div");
+      div.className = "roll-item";
+      div.textContent = e ? e.name + (e.dept ? " ・ " + e.dept : "") : "—";
+      list.appendChild(div);
+    }
+  }
+
+  function startRoll() {
+    if (rolling) return;
+    const pool = data.pools[poolIdx];
+    const drawn = winners.filter(w => w.pool === pool.id).length;
+    if (drawn >= pool.count) return;
+    if (remaining.length === 0) {
+      $("status").textContent = "名單已全部抽完！";
+      $("status").className = "status error";
+      return;
+    }
+    rolling = true;
+    $("btnDrawText").textContent = "停止！";
+    $("btnDraw").disabled = false;
+    fillRoller(30);
+    rollInterval = setInterval(() => {
+      // 每次只更新中間一行，製造滾動感
+      const items = $("rollList").children;
+      const mid = Math.floor(items.length / 2);
+      const e = remaining[Math.floor(Math.random() * remaining.length)];
+      items[mid].textContent = e.name + (e.dept ? " ・ " + e.dept : "");
+    }, 40);
+  }
+
+  function stopRoll() {
+    if (rollInterval) { clearInterval(rollInterval); rollInterval = null; }
+    rolling = false;
+  }
+
+  function drawWinner() {
+    const pool = data.pools[poolIdx];
+    const idx = Math.floor(Math.random() * remaining.length);
+    const w = remaining.splice(idx, 1)[0];
+    currentWinner = { pool: pool.id, poolName: pool.name, poolColor: pool.color, name: w.name, dept: w.dept || "", no: w.no || "" };
+    winners.push(currentWinner);
+    showReveal(pool, w);
+    renderPrizes();
+    renderRecords();
+    updatePrizeCards();
+    const drawn = winners.filter(x => x.pool === pool.id).length;
+    $("prizeMeta").innerHTML = "剩餘名單 <b id='remainCount'>" + remaining.length + "</b> 人";
+    if (drawn >= pool.count) {
+      $("btnDraw").disabled = true;
+      $("btnDrawText").textContent = "本獎已抽完";
+      setBtn("btnNext", true, "下一獎項");
+    } else {
+      $("btnDrawText").textContent = "繼續抽獎";
+      $("btnDraw").disabled = false;
+    }
+  }
+
+  function showReveal(pool, w) {
+    const r = $("reveal");
+    $("rvName").textContent = w.name;
+    $("rvDept").textContent = (w.dept ? w.dept : "") + (w.no ? " ・ " + w.no : "");
+    $("rvSub").textContent = "恭喜獲得「" + pool.name + "」！";
+    $("rvTag").style.background = pool.color || "#ffd60a";
+    r.classList.add("show");
+  }
+
+  function hideReveal() {
+    $("reveal").classList.remove("show");
+  }
+
+  // ===== 主抽獎按鈕 =====
+  $("btnDraw").addEventListener("click", () => {
+    if (rolling) { stopRoll(); drawWinner(); }
+    else startRoll();
+  });
+
+  // ===== 獎項切換 =====
+  $("btnNext").addEventListener("click", () => {
+    if (poolIdx < data.pools.length - 1) { poolIdx++; updateStage(); }
+  });
+  $("btnPrev").addEventListener("click", () => {
+    if (poolIdx > 0) { poolIdx--; updateStage(); }
+  });
+
+  // ===== 鍵盤 =====
+  document.addEventListener("keydown", e => {
+    if (e.target && (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT")) return;
+    if (e.code === "Space") { e.preventDefault(); $("btnDraw").click(); }
+    else if (e.key === "ArrowRight") { $("btnNext").click(); }
+    else if (e.key === "ArrowLeft") { $("btnPrev").click(); }
+    else if (e.key === "r" || e.key === "R") { redraw(); }
+  });
+
+  // ===== 重抽 =====
+  function redraw() {
+    if (rolling) return;
+    const pool = data.pools[poolIdx];
+    // 若有未達標的本獎得主，先移除（重抽機制：鼓勵先抽完再決定）
+    if (currentWinner && currentWinner.pool === pool.id) {
+      winners = winners.filter(w => !(w === currentWinner));
+      remaining.push({ name: currentWinner.name, dept: currentWinner.dept, no: currentWinner.no });
+      currentWinner = null;
+    }
+    hideReveal();
+    startRoll();
+    $("btnDrawText").textContent = "停止！";
+    renderPrizes();
+    renderRecords();
+    updatePrizeCards();
+  }
+
+  // ===== 全部重來 =====
+  function resetAll() {
+    if (!confirm("確定要全部重來嗎？所有中獎紀錄將清除。")) return;
+    initGame();
+    $("status").textContent = "已重設為全新狀態";
+    $("status").className = "status ok";
+  }
+
+  // ===== 獎項卡片 =====
+  function renderPrizes() {
+    if (!data) return;
+    const wrap = $("prizeCards");
+    let html = "";
+    data.pools.forEach((p, i) => {
+      const drawn = winners.filter(w => w.pool === p.id).length;
+      const pct = Math.min(100, Math.round(drawn / Math.max(1, p.count) * 100));
+      const ws = winners.filter(w => w.pool === p.id).map(w => w.name).join("、");
+      const active = i === poolIdx;
+      html += '<div class="prize-card' + (drawn >= p.count ? ' done' : '') + '" style="--pc:' + p.color + '">' +
+        '<div class="pc-name">' + p.name + (active ? ' <span style="color:' + p.color + '">●</span>' : '') + '</div>' +
+        '<div class="pc-progress">已抽 ' + drawn + ' / ' + p.count + ' 名</div>' +
+        '<div class="pc-bar"><div style="width:' + pct + '%"></div></div>' +
+        (ws ? '<div class="pc-winners">' + ws + '</div>' : '') +
+        '</div>';
+    });
+    wrap.innerHTML = html;
+  }
+
+  function updatePrizeCards() {
+    const wrap = $("prizeCards");
+    const cards = wrap.children;
+    for (let i = 0; i < cards.length; i++) {
+      const p = data.pools[i];
+      const drawn = winners.filter(w => w.pool === p.id).length;
+      cards[i].classList.toggle("done", drawn >= p.count);
+    }
+  }
+
+  // ===== 中獎紀錄 =====
+  function renderRecords() {
+    const body = $("recBody");
+    if (!winners.length) {
+      body.innerHTML = '<tr><td colspan="5" style="color:var(--text-2);text-align:center">尚未抽出任何獎項</td></tr>';
+      return;
+    }
+    let html = "";
+    winners.forEach((w, i) => {
+      html += '<tr><td>' + (i + 1) + '</td><td style="color:' + (w.poolColor || "#fff") + ';font-weight:600">' +
+        w.poolName + '</td><td>' + w.name + '</td><td>' + w.dept + '</td><td>' + w.no + '</td></tr>';
+    });
+    body.innerHTML = html;
+  }
+
+  // ===== 匯出 CSV =====
+  function exportCSV() {
+    if (!winners.length) { alert("目前沒有中獎紀錄可匯出"); return; }
+    let csv = "\uFEFF序號,獎項,姓名,部門,工號\n";
+    winners.forEach((w, i) => {
+      csv += (i + 1) + "," + w.poolName + "," + w.name + "," + w.dept + "," + w.no + "\n";
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "尾牙中獎名單.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  // ===== 匯入 =====
+  function toggleImport() {
+    const panel = $("importPanel");
+    panel.classList.toggle("show");
+    if (panel.classList.contains("show")) {
+      $("importArea").value = localStorage.getItem("ck_lottery") || JSON.stringify(data, null, 2) || "";
+    }
+  }
+  function applyImport() {
+    try {
+      const parsed = JSON.parse($("importArea").value);
+      if (!parsed.pools || !parsed.employees) throw new Error("格式不完整：需包含 pools 與 employees");
+      data = parsed;
+      localStorage.setItem("ck_lottery", JSON.stringify(parsed));
+      initGame();
+      $("status").textContent = "抽獎資料已套用並儲存到瀏覽器！";
+      $("status").className = "status ok";
+      toggleImport();
+    } catch (e) {
+      $("status").textContent = "匯入失敗：" + e.message;
+      $("status").className = "status error";
+    }
+  }
+
+  // ===== 開始 =====
+  loadData();
+  </script>
+</body>
+</html>
+

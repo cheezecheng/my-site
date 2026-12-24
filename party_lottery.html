@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CQS90 年終尾牙 · 抽獎系統</title>
+<style>
+/* =====================================================================
+   CQS90 年終尾牙抽獎系統（單檔離線版）
+   - 單一 HTML，CSS/JS 全內嵌，雙擊即可用 Chrome 開啟，不需伺服器
+   - 數據存 localStorage（key: partyLotteryState），刷新不丟失
+   - 配色：深紅漸層背景 + 金色文字，喜慶但不花哨
+   修改獎項數量：開管理面板（連按 3 次 Esc）直接改，或改下方 DEFAULT_POOLS
+   ===================================================================== */
+:root{
+  --gold:#ffd700;
+  --gold-soft:#ffb020;
+  --red-deep:#3a0608;
+  --red-mid:#6b0f14;
+  --red:#a31621;
+  --cream:#fff8e7;
+  --text-dim:#e8c9a0;
+}
+/* ---- 全域：全屏無滾動 ---- */
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;}
+body{
+  font-family:"Microsoft JhengHei","PingFang TC","Heiti TC",Arial,sans-serif;
+  color:#fff;
+  background:radial-gradient(120% 120% at 50% -10%, #7a1218 0%, #4a0a0f 42%, #250306 100%);
+  user-select:none;
+  -webkit-user-select:none;
+}
+button{font-family:inherit;cursor:pointer;}
+.hidden{display:none !important;}
+
+/* =====================================================================
+   主畫面佈局：左舞台 + 右結果欄（1920×1080 滿版）
+   ===================================================================== */
+#app{
+  width:100%;height:100%;
+  display:grid;
+  grid-template-columns:1fr 380px;   /* 右側結果欄 380px */
+  grid-template-rows:64px 1fr;
+  grid-template-areas:
+    "topbar topbar"
+    "stage  side ";
+}
+/* ---- 頂部橫幅 ---- */
+#topbar{
+  grid-area:topbar;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 34px;
+  border-bottom:1px solid rgba(255,215,0,0.25);
+  background:linear-gradient(180deg, rgba(122,18,24,0.55), rgba(37,3,6,0.15));
+}
+#topbar .title{
+  font-size:26px;font-weight:900;letter-spacing:6px;
+  color:#ffd700;
+  text-shadow:0 0 18px rgba(255,215,0,0.55), 0 2px 0 #7a1505;
+}
+#topbar .stage-hint{font-size:14px;color:var(--text-dim);letter-spacing:1px;}
+#topbar .stage-hint kbd{
+  background:rgba(255,215,0,0.16);border:1px solid rgba(255,215,0,0.4);
+  border-radius:5px;padding:2px 8px;font-size:12px;color:#ffd700;
+}
+
+/* ---- 中央舞台 ---- */
+#stage{
+  grid-area:stage;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:20px 40px;
+  position:relative;
+  overflow:hidden;
+}
+#stage .pool-label{
+  font-size:20px;letter-spacing:4px;color:var(--text-dim);
+  min-height:30px;
+}
+#stage .pool-name{
+  font-size:64px;font-weight:900;letter-spacing:2px;color:var(--gold);
+  -webkit-text-stroke:1px #8a2a10;
+  text-shadow:0 0 30px rgba(255,215,0,0.45), 0 4px 0 #5e0d08;
+  margin:6px 0 22px;
+  min-height:84px;
+  display:flex;align-items:center;justify-content:center;
+}
+/* 滾動名單區 */
+#rollerArea{
+  width:100%;max-width:900px;height:150px;
+  border:2px solid rgba(255,215,0,0.45);
+  border-radius:22px;
+  background:rgba(20,2,4,0.55);
+  box-shadow:inset 0 0 60px rgba(0,0,0,0.6), 0 0 40px rgba(255,215,0,0.08);
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;position:relative;
+}
+#rollerText{
+  font-size:72px;font-weight:900;letter-spacing:3px;color:#ffe9a8;
+  text-shadow:0 0 26px rgba(255,215,0,0.5);
+  white-space:nowrap;
+}
+#rollerArea.idle #rollerText{color:#7a6a55;text-shadow:none;}
+/* 定格揭曉的遮罩（中央蓋板） */
+#revealOverlay{
+  position:absolute;inset:0;z-index:10;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(80% 80% at 50% 45%, rgba(37,3,6,0.55), rgba(20,2,4,0.9));
+  border-radius:22px;
+  opacity:0;pointer-events:none;transform:scale(0.9);
+  transition:opacity .35s ease, transform .35s cubic-bezier(.2,.9,.3,1.3);
+}
+#revealOverlay.show{opacity:1;pointer-events:auto;transform:scale(1);}
+#revealOverlay .rv-greet{font-size:26px;letter-spacing:8px;color:var(--text-dim);}
+#revealOverlay .rv-name{
+  font-size:clamp(120px,14vw,150px);font-weight:900;letter-spacing:2px;
+  background:linear-gradient(180deg,#fff6c8 10%,#ffd700 55%,#b87700 95%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 34px rgba(255,215,0,0.75)) drop-shadow(0 4px 0 #6d1205);
+  line-height:1.15;margin:6px 0;
+}
+#revealOverlay .rv-sub{font-size:22px;color:#ffe9a8;letter-spacing:1px;}
+.white{color:#fff !important;}
+
+/* 粒子畫布（中獎光效） */
+#fxCanvas{position:fixed;inset:0;z-index:50;pointer-events:none;}
+
+/* 控制按鈕列 */
+#controls{
+  display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:center;
+  margin-top:26px;
+}
+.ctl{
+  font-size:21px;font-weight:700;letter-spacing:2px;color:#fff8e1;
+  background:linear-gradient(180deg,#a5342b,#6f0f12);
+  border:1px solid rgba(255,215,0,0.55);border-radius:50px;
+  padding:12px 34px;box-shadow:0 6px 0 #3d0607, 0 8px 22px rgba(0,0,0,0.45);
+  transition:transform .08s;
+}
+.ctl:hover{filter:brightness(1.12);}
+.ctl:active{transform:translateY(4px);box-shadow:0 2px 0 #3d0607;}
+.ctl:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.ctl.primary{
+  font-size:26px;padding:16px 58px;
+  background:linear-gradient(180deg,#ffd95c,#e8a800 55%,#b87700);
+  color:#4a0a0f;box-shadow:0 6px 0 #7a1505, 0 0 30px rgba(255,215,0,0.45);
+}
+.ctl.primary:disabled{background:linear-gradient(180deg,#8a6a35,#6d5425);color:#d9c9a0;}
+
+/* ---- 右側結果欄 ---- */
+#side{
+  grid-area:side;
+  background:linear-gradient(180deg, rgba(37,3,6,0.7), rgba(20,2,4,0.85));
+  border-left:1px solid rgba(255,215,0,0.25);
+  padding:18px 20px;
+  overflow-y:auto;
+}
+#side h2{
+  font-size:19px;letter-spacing:3px;color:var(--gold);
+  border-bottom:1px solid rgba(255,215,0,0.3);
+  padding-bottom:10px;margin-bottom:14px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+#side h2 .n{font-size:14px;color:var(--text-dim);}
+.poolRow{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,215,0,0.18);
+  border-radius:12px;padding:10px 12px;margin-bottom:10px;
+}
+.poolRow.done{border-color:rgba(255,215,0,0.5);background:rgba(255,215,0,0.07);}
+.poolRow .pr-head{display:flex;justify-content:space-between;align-items:center;}
+.poolRow .pr-name{font-size:17px;font-weight:700;color:#ffd700;}
+.poolRow .pr-meta{font-size:12px;color:var(--text-dim);}
+.poolRow .pr-winners{font-size:13px;color:#ffe9a8;margin-top:6px;line-height:1.8;}
+.poolRow .pr-winners .w{white-space:nowrap;}
+.poolRow .pr-winners .sep{color:#7a5a20;margin:0 4px;}
+
+/* =====================================================================
+   管理面板（連按 3 次 Esc 開啟）
+   ===================================================================== */
+#adminMask{
+  position:fixed;inset:0;z-index:100;display:none;
+  background:rgba(10,2,4,0.82);backdrop-filter:blur(4px);
+  align-items:flex-start;justify-content:center;
+  padding:40px 20px 20px;overflow-y:auto;
+}
+#adminMask.show{display:flex;}
+#adminBox{
+  width:min(980px,96vw);
+  background:linear-gradient(180deg,#521017,#2a0507);
+  border:1px solid rgba(255,215,0,0.5);border-radius:18px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.6);
+  padding:26px 30px;
+}
+#adminBox h1{font-size:24px;color:var(--gold);letter-spacing:2px;margin-bottom:6px;}
+#adminBox .note{font-size:13px;color:var(--text-dim);margin-bottom:18px;}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+@media(max-width:1000px){.admin-grid{grid-template-columns:1fr;}}
+.abox{
+  background:rgba(0,0,0,0.25);border:1px solid rgba(255,215,0,0.2);
+  border-radius:12px;padding:16px;
+}
+.abox h3{font-size:16px;color:#ffd700;margin-bottom:10px;letter-spacing:1px;}
+.abox label{font-size:13px;color:var(--text-dim);display:block;margin:10px 0 4px;}
+.abox textarea{
+  width:100%;min-height:190px;background:#200406;color:#ffe9a8;
+  border:1px solid rgba(255,215,0,0.3);border-radius:8px;
+  padding:10px;font-family:Consolas,"Courier New",monospace;font-size:13px;line-height:1.7;
+  resize:vertical;outline:none;
+}
+.abox input[type=text]{
+  background:#200406;color:#ffe9a8;border:1px solid rgba(255,215,0,0.3);
+  border-radius:6px;padding:6px 10px;font-size:14px;width:100%;outline:none;
+}
+.abox input[type=number]{
+  background:#200406;color:#ffe9a8;border:1px solid rgba(255,215,0,0.3);
+  border-radius:6px;padding:6px 8px;font-size:14px;width:72px;outline:none;
+}
+/* 獎項編輯清單 */
+.poolEdit{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+.poolEdit input[name=pe-name]{flex:1;}
+.poolEdit input[name=pe-count]{width:64px;text-align:center;}
+.poolEdit .del{
+  background:transparent;border:1px solid rgba(255,105,105,0.5);color:#ff8585;
+  border-radius:6px;width:30px;height:30px;font-size:16px;line-height:1;
+}
+.poolEdit .del:hover{background:rgba(255,105,105,0.2);}
+.rowBtns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+.mini{
+  background:linear-gradient(180deg,#8a241f,#5c0d10);
+  border:1px solid rgba(255,215,0,0.4);border-radius:8px;
+  color:#fff;padding:8px 16px;font-size:14px;font-weight:600;
+}
+.mini:hover{filter:brightness(1.12);}
+.mini.danger{border-color:rgba(255,90,90,0.6);color:#ffb3b3;background:linear-gradient(180deg,#7a1418,#4a080a);}
+.mini.gold{background:linear-gradient(180deg,#ffd95c,#e8a800);color:#4a0a0f;font-weight:800;}
+.admin-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;}
+.admin-foot .hint{font-size:12px;color:var(--text-dim);}
+.admin-foot .hint kbd{
+  background:rgba(255,215,0,0.16);border:1px solid rgba(255,215,0,0.4);
+  border-radius:5px;padding:1px 7px;font-size:11px;color:#ffd700;
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== 粒子特效畫布 ===================== -->
+<canvas id="fxCanvas"></canvas>
+
+<!-- ===================== 主畫面 ===================== -->
+<div id="app">
+  <div id="topbar">
+    <div class="title">🎉  CQS90 年終尾牙抽獎</div>
+    <div class="stage-hint">空格 <kbd>Space</kbd> 開始／定格　·　<kbd>←</kbd><kbd>→</kbd> 切換獎項　·　連按 <kbd>Esc</kbd>×3 管理</div>
+  </div>
+
+  <div id="stage">
+    <div class="pool-label" id="poolLabel">正在進行</div>
+    <div class="pool-name" id="poolName">—</div>
+
+    <div id="rollerArea" class="idle">
+      <div id="rollerText">準備開始…</div>
+      <div id="revealOverlay">
+        <div class="rv-greet">🎊 恭喜中獎 🎊</div>
+        <div class="rv-name white" id="rvName"></div>
+        <div class="rv-sub" id="rvSub"></div>
+      </div>
+    </div>
+
+    <div id="controls">
+      <button class="ctl" id="btnUndo" disabled>↩ 撤銷上一個</button>
+      <button class="ctl primary" id="btnDraw">🏆 開始抽獎</button>
+      <button class="ctl" id="btnPrev" disabled>◀ 上一獎</button>
+      <button class="ctl" id="btnNext" disabled>下一獎 ▶</button>
+    </div>
+  </div>
+
+  <div id="side">
+    <h2>中獎名單 <span class="n" id="wonCount">0 人</span></h2>
+    <div id="poolRows"></div>
+  </div>
+</div>
+
+<!-- ===================== 管理面板 ===================== -->
+<div id="adminMask">
+  <div id="adminBox">
+    <h1>⚙ 管理設定（現場修改）</h1>
+    <div class="note">修改後按「儲存並套用」才會生效；抽獎進行中請謹慎修改「中獎紀錄」。</div>
+    <div class="admin-grid">
+      <!-- 名單 -->
+      <div class="abox">
+        <h3>① 名單管理　<span class="n" id="nameCount" style="font-size:13px;color:var(--gold);">目前 0 人</span></h3>
+        <label>每行一筆，格式：<b>工號,姓名</b>　（部門固定為 <b>S90</b>，不需要輸入）</label>
+        <textarea id="taNames" spellcheck="false"
+          placeholder="A001,張三&#10;B002,李四&#10;C003,王五&#10;..."></textarea>
+        <div class="rowBtns">
+          <button class="mini" onclick="appendNames()">＋ 附加到現有名單</button>
+          <button class="mini" onclick="previewNames()">預覽解析</button>
+        </div>
+        <div id="parsePreview" style="display:none;margin-top:10px;background:rgba(0,0,0,0.25);border:1px solid rgba(255,215,0,0.2);border-radius:8px;padding:10px;font-size:13px;color:#ffe9a8;max-height:140px;overflow-y:auto;"></div>
+        <div class="rowBtns">
+          <button class="mini danger" onclick="forceClear('names')">清空名單</button>
+          <button class="mini danger" onclick="forceClear('winners')">清空中獎紀錄</button>
+          <button class="mini danger" onclick="forceClear('all')">清空全部資料</button>
+        </div>
+      </div>
+      <!-- 獎項 -->
+      <div class="abox">
+        <h3>② 獎項設置</h3>
+        <label>名稱＋名額，由上到下依序抽取；抽完才進下一獎。</label>
+        <div id="poolEditList"></div>
+        <button class="mini" onclick="addPoolRow()">＋ 新增獎項</button>
+        <div class="rowBtns">
+          <button class="mini" onclick="setBatchMode(true)">模式：一次抽完</button>
+          <button class="mini" onclick="setBatchMode(false)">模式：逐個抽</button>
+          <span id="modeBadge" style="font-size:13px;color:var(--gold);align-self:center;"></span>
+        </div>
+      </div>
+    </div>
+    <div class="admin-foot">
+      <div class="hint">再次連按 <kbd>Esc</kbd>×3 或按「關閉」離開管理</div>
+      <div class="rowBtns">
+        <button class="mini" onclick="closeAdmin()">關閉（不儲存）</button>
+        <button class="mini gold" onclick="saveAdmin()">💾 儲存並套用</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   工具函式
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+
+// 取元素中心點（粒子特效錨點用）；元素不存在時回傳視窗中心
+function centerOf(el) {
+  if (!el) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/* =====================================================================
+   資料層：localStorage 持久化（key: partyLotteryState）
+   ===================================================================== */
+const STORAGE_KEY = "partyLotteryState";
+
+// 預設資料（第一次開啟時使用，也可在管理面板修改）
+// 修改獎項數量：直接改下方 pools 的 count，或現場開管理面板（Esc×3）修改
+const DEFAULT_POOLS = [
+  { id: 1, name: "特等奖", count: 1,  color: "#ffd700" },
+  { id: 2, name: "一等奖", count: 3,  color: "#ffb020" },
+  { id: 3, name: "二等奖", count: 6,  color: "#ff8a3d" },
+  { id: 4, name: "三等奖", count: 10, color: "#ff6b6b" },
+  { id: 5, name: "幸运奖", count: 20, color: "#ff9f43" }
+];
+const DEFAULT_EMPLOYEES = [
+  { no: "A001", name: "張三", dept: "S90" },
+  { no: "B002", name: "李四", dept: "S90" },
+  { no: "C003", name: "王五", dept: "S90" },
+  { no: "D004", name: "趙六", dept: "S90" },
+  { no: "E005", name: "錢七", dept: "S90" },
+  { no: "F006", name: "孫八", dept: "S90" },
+  { no: "G007", name: "周九", dept: "S90" },
+  { no: "H008", name: "吳十", dept: "S90" },
+  { no: "I009", name: "鄭十一", dept: "S90" },
+  { no: "J010", name: "陳十二", dept: "S90" }
+];
+
+// 唯一的狀態物件
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.pools && s.employees && s.winners) {
+        // 部門統一固定為 S90（舊資料相容：覆寫既有 dept）
+        s.employees.forEach(e => { e.dept = "S90"; });
+        s.winners.forEach(w => { w.dept = "S90"; });
+        return s;
+      }
+    }
+  } catch (e) { /* 資料毀損就用預設 */ }
+  return {
+    settings: { drawMode: "batch", activePoolId: null },
+    pools: JSON.parse(JSON.stringify(DEFAULT_POOLS)),
+    employees: JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES)),
+    winners: []
+  };
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function nowPool() {
+  // 傳回「目前進行中的獎項」：下一個尚未抽滿的 pool
+  for (const p of state.pools) {
+    const drawn = countWinners(p.id);
+    if (drawn < p.count) return p;
+  }
+  return null; // 全部抽完
+}
+function countWinners(poolId) {
+  return state.winners.filter(w => w.poolId === poolId).length;
+}
+// 候選池 = employees − 已中獎（以工號 no 比對）
+function candidateNoSet() {
+  const noSet = new Set();
+  state.winners.forEach(w => noSet.add(w.no));
+  return noSet;
+}
+function candidates() {
+  const noSet = candidateNoSet();
+  return state.employees.filter(e => !noSet.has(e.no));
+}
+
+/* =====================================================================
+   抽獎引擎（滾動 → 減速定格 → 揭曉）
+   運行中用到的臨時變數（不持久化）
+   ===================================================================== */
+let rolling = false;      // 是否滾動中
+let stopReq = false;      // 收到「定格」指令
+let rollStep = 2;         // 換名跳動步長（越大換得越慢 = 越慢）
+let rollAccum = 0;        // 累計量
+let rollTimer = null;
+let pendingQueue = [];    // batch 模式：本獎已抽出的得主佇列
+
+// 「開始抽獎／定格」主按鈕
+function onDrawClick() {
+  const pool = nowPool();
+  if (!pool) { alert("所有獎項都已抽完！"); return; }
+  if (rolling) { stopReq = true; return; }      // 第二次點擊：進入減速定格
+  if (candidates().length === 0) { alert("候選名單已全數中獎，無剩餘可抽！"); return; }
+  startRoll();
+}
+
+function startRoll() {
+  rolling = true; stopReq = false;
+  rollStep = 2; rollAccum = 0;
+  const pool = nowPool();
+  $("poolName").textContent = pool ? pool.name : "—";
+  $("poolLabel").textContent = "正在進行 · 名單滾動中";
+  $("btnDraw").textContent = "⏹ 停止並揭曉";
+  $("rollerArea").classList.remove("idle");
+  hideReveal();
+  // batch 模式：進入滾動前先抽好本獎所有得主（放佇列，逐個揭曉）
+  if (state.settings.drawMode === "batch" && pendingQueue.length === 0) {
+    const can = candidates();
+    for (let i = 0; i < pool.count && can.length; i++) {
+      const idx = Math.floor(Math.random() * can.length);
+      pendingQueue.push(can.splice(idx, 1)[0]);
+    }
+  }
+  rollTimer = setInterval(rollTick, 30);
+}
+
+function rollTick() {
+  rollAccum++;
+  // 減速：step 隨時間增大 → 換名頻率下降
+  rollStep += stopReq ? 1.6 : 0.16;
+  const gate = Math.floor(rollStep);
+  if (rollAccum >= gate) {
+    rollAccum = 0;
+    const can = candidates();
+    if (can.length) showRollName(can[Math.floor(Math.random() * can.length)]);
+    else showRollName(null);
+  }
+  // 定格時機：step 夠大（已明顯減速）停止
+  if (rollStep > 14) { stopRollAndPick(); }
+}
+
+function showRollName(e) {
+  const el = $("rollerText");
+  el.textContent = e ? (e.name + (e.dept ? " · " + e.dept : "")) : "—";
+}
+
+function stopRollAndPick() {
+  clearInterval(rollTimer); rollTimer = null;
+  rolling = false;
+  const pool = nowPool();
+  if (state.settings.drawMode === "batch") {
+    // 依佇列揭曉下一位；佇列空 → 完成本獎
+    const w = pendingQueue.shift();
+    if (w) { commitWinner(w, pool); revealOne(w, pool); }
+    else { finishPool(pool); }
+  } else {
+    const can = candidates();
+    const idx = Math.floor(Math.random() * can.length);
+    const w = can[idx];
+    if (w) { commitWinner(w, pool); revealOne(w, pool); }
+  }
+}
+
+// 寫入 winners 並更新畫面
+function commitWinner(w, pool) {
+  state.winners.push({
+    poolId: pool.id, poolName: pool.name,
+    no: w.no, name: w.name, dept: w.dept || "", ts: Date.now()
+  });
+  saveState();
+  renderSide();
+}
+
+// 揭曉單一得主
+function revealOne(w, pool) {
+  $("rvName").textContent = w.name;
+  $("rvSub").textContent = w.no + (w.dept ? " · " + w.dept : "") + "　｜　「" + pool.name + "」";
+  $("revealOverlay").classList.add("show");
+  burstParticles();
+  const center = centerOf($("rollerArea"));
+  burstParticles(center.x, center.y);
+  const leftInPool = pool.count - countWinners(pool.id);
+  const btn = $("btnDraw");
+  if (leftInPool > 0) {
+    btn.textContent = "🎉 揭曉下一位（本獎剩 " + leftInPool + " 名）";
+    btn.disabled = false;
+  } else {
+    btn.textContent = "✅ 本獎已完成";
+    btn.disabled = true;
+    // batch：抽完自動鎖定，準備下一獎
+    if (state.settings.drawMode === "batch") setTimeout(() => autoNextPool(), 2000);
+  }
+  $("poolLabel").textContent = "正在進行 · 已揭曉";
+}
+
+// 單一獎項全數完成：鎖定並前進下一獎
+function finishPool(pool) {
+  renderSide();
+  if (nextPool()) {
+    $("poolLabel").textContent = "✅ 「" + pool.name + "」抽完，進入下一獎";
+    // batch 直接自動進下一獎；single 由主持人按 ▶
+    if (state.settings.drawMode === "batch") { state.settings.activePoolId = nextPool().id; saveState(); renderStage(); }
+    else { $("btnDraw").textContent = "▶ 進入下一獎（" + nextPool().name + "）"; }
+  } else {
+    $("poolLabel").textContent = "🎊 所有獎項已全數抽完！";
+    $("btnDraw").textContent = "✅ 抽獎結束";
+    $("btnDraw").disabled = true;
+  }
+}
+function nextPool() {
+  const list = state.pools.filter(p => countWinners(p.id) < p.count);
+  return list.length ? list[0] : null;
+}
+function autoNextPool() {
+  if (nowPool()) renderStage();
+  else { $("poolLabel").textContent = "🎊 所有獎項已全數抽完！"; $("btnDraw").disabled = true; }
+}
+
+/* =====================================================================
+   撤銷 / 切換獎項
+   ===================================================================== */
+function undoLast() {
+  if (rolling) return;
+  if (!state.winners.length) { alert("沒有可撤銷的紀錄"); return; }
+  if (!confirm("確定撤銷上一次抽獎結果嗎？")) return;
+  state.winners.pop();           // 移除最後一筆 → 該人自動回到候選池
+  pendingQueue = [];
+  saveState();
+  hideReveal();
+  renderSide();
+  renderStage();
+}
+function switchPool(dir) {
+  if (rolling) return;
+  const list = state.pools;
+  let idx = list.findIndex(p => p.id === (state.settings.activePoolId || (nowPool() && nowPool().id)));
+  if (idx < 0) idx = list.findIndex(p => countWinners(p.id) < p.count);
+  idx = Math.max(0, Math.min(list.length - 1, idx + dir));
+  state.settings.activePoolId = list[idx].id;
+  saveState();
+  renderStage();
+}
+
+/* =====================================================================
+   渲染：舞台 + 右側結果欄
+   ===================================================================== */
+function renderStage() {
+  hideReveal();
+  pendingQueue = [];
+  const pool = nowPool();
+  const act = state.pools.find(p => p.id === state.settings.activePoolId) || pool;
+  if (!pool) {
+    $("poolName").textContent = "已全部抽完";
+    $("poolLabel").textContent = "🎊 恭喜所有得獎者 🎊";
+    $("rollerText").textContent = "抽獎結束";
+    $("btnDraw").disabled = true;
+    $("btnDraw").textContent = "✅ 抽獎結束";
+    $("btnPrev").disabled = false;
+    $("btnNext").disabled = true;
+    return;
+  }
+  $("poolName").textContent = act ? act.name : pool.name;
+  $("poolLabel").textContent = "正在進行";
+  $("rollerText").textContent = "準備開始…";
+  $("rollerArea").classList.add("idle");
+  $("btnDraw").disabled = false;
+  $("btnDraw").textContent = "🏆 開始抽獎";
+  const idx = state.pools.findIndex(p => p.id === act.id);
+  $("btnPrev").disabled = idx <= 0;
+  $("btnNext").disabled = idx >= state.pools.length - 1;
+  $("btnUndo").disabled = state.winners.length === 0;
+}
+function renderSide() {
+  $("wonCount").textContent = state.winners.length + " 人";
+  let html = "";
+  state.pools.forEach(p => {
+    const ws = state.winners.filter(w => w.poolId === p.id);
+    const done = ws.length >= p.count;
+    html += '<div class="poolRow' + (done ? " done" : "") + '">' +
+      '<div class="pr-head"><span class="pr-name">' + p.name + '</span>' +
+      '<span class="pr-meta">' + ws.length + ' / ' + p.count + '</span></div>' +
+      '<div class="pr-winners">' +
+        (ws.length
+          ? ws.map(w => '<span class="w">' + w.name + '</span>').join('<span class="sep">·</span>')
+          : '<span style="color:#7a5a20">尚未抽出</span>') +
+      '</div></div>';
+  });
+  $("poolRows").innerHTML = html;
+  $("btnUndo").disabled = state.winners.length === 0;
+}
+function hideReveal() {
+  $("revealOverlay").classList.remove("show");
+}
+
+/* =====================================================================
+   粒子特效（中獎光效）— 自寫 Canvas 粒子系統，零外部依賴
+   ===================================================================== */
+const fx = (() => {
+  const canvas = $("fxCanvas");
+  const ctx = canvas.getContext("2d");
+  let parts = [];
+  let running = false;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  function spawn(cx, cy) {
+    // 以 (cx,cy) 為圓心噴發 60 顆金色粒子（未指定座標時用畫面中心）
+    if (cx === undefined) cx = canvas.width / 2;
+    if (cy === undefined) cy = canvas.height / 2;
+    for (let i = 0; i < 60; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 4 + Math.random() * 9;
+      parts.push({
+        x: cx, y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 3.5,
+        life: 0,
+        max: 60 + Math.random() * 50,
+        size: 2 + Math.random() * 4,
+        hue: 42 + Math.random() * 12,
+        lit: Math.random() > 0.5
+      });
+    }
+  }
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    parts = parts.filter(p => p.life < p.max);
+    parts.forEach(p => {
+      p.life++;
+      p.vy += 0.18;                    // 重力
+      p.vx *= 0.985; p.vy *= 0.985;    // 阻力
+      p.x += p.vx; p.y += p.vy;
+      const a = 1 - p.life / p.max;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * a, 0, Math.PI * 2);
+      ctx.fillStyle = p.lit
+        ? "hsla(" + p.hue + ",100%,75%," + a + ")"
+        : "hsla(30,80%,60%," + a + ")";
+      ctx.fill();
+    });
+    if (parts.length) requestAnimationFrame(tick);
+    else { running = false; ctx.clearRect(0, 0, canvas.width, canvas.height); }
+  }
+  function burst(cx, cy) {
+    spawn(cx, cy);
+    if (!running) { running = true; requestAnimationFrame(tick); }
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  return { burst };
+})();
+function burstParticles(cx, cy) {
+  fx.burst(cx, cy);
+}
+
+/* =====================================================================
+   管理面板（連按 3 次 Esc 開啟）
+   ===================================================================== */
+let escCount = 0, escTimer = null;
+
+function openAdmin() {
+  renderAdmin();
+  $("adminMask").classList.add("show");
+}
+function closeAdmin() {
+  $("adminMask").classList.remove("show");
+}
+function renderAdmin() {
+  // 名單：每行一筆「工號,姓名」（部門固定 S90，不需顯示）
+  $("taNames").value = state.employees
+    .map(e => e.no + "," + e.name)
+    .join("\n");
+  $("nameCount").textContent = "目前 " + state.employees.length + " 人";
+  // 獎項編輯列
+  const list = $("poolEditList");
+  list.innerHTML = "";
+  state.pools.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "poolEdit";
+    row.innerHTML =
+      '<input type="text" name="pe-name" value="' + escHtml(p.name) + '">' +
+      '<input type="number" name="pe-count" min="1" value="' + p.count + '">' +
+      '<button class="del" title="刪除" onclick="removePoolRow(this)">✕</button>';
+    list.appendChild(row);
+  });
+  $("modeBadge").textContent = state.settings.drawMode === "batch" ? "目前：一次抽完該獎" : "目前：逐個抽獎";
+}
+function escHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/* =====================================================================
+   名單解析（部門固定 S90）
+   - 每行一筆「工號,姓名」；也接受「工號,姓名,部門」（部門欄會被忽略，統一 S90）
+   - 分隔符支援：半形逗號 , ／全形逗號 ，／Tab ／空白（多個連續空白亦算一個）
+   - 回傳 { list, skipped }：list 為去重後名單，skipped 為被跳過的筆數說明
+   ===================================================================== */
+function parseNames(text) {
+  const seen = new Set();               // 用「工號」去重
+  const list = [];
+  let skipped = 0;
+  (text || "").split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    // 統一分隔符：全形逗號→半形、Tab→逗號，再做空白分隔（避免名字含空格）
+    const parts = t
+      .replace(/，/g, ",")
+      .replace(/\t/g, ",")
+      .split(/[,，\t]+|\s+/)
+      .map(s => s.trim())
+      .filter(s => s.length);
+    if (parts.length < 2) { skipped++; return; }        // 少於兩欄：跳過
+    const no = parts[0], name = parts[1];
+    if (!no || !name) { skipped++; return; }
+    if (seen.has(no)) { skipped++; return; }            // 重複工號：跳過
+    seen.add(no);
+    list.push({ no: no, name: name, dept: "S90" });     // 部門固定 S90
+  });
+  return { list: list, skipped: skipped };
+}
+function appendNames() {
+  const res = parseNames($("taNames").value);
+  if (!res.list.length) { alert("沒有可解析的名單（格式：工號,姓名，部門固定 S90）"); return; }
+  if (!confirm("確定要將 " + res.list.length + " 筆附加到現有名單嗎？" +
+      (res.skipped ? "\n（有 " + res.skipped + " 筆因格式錯誤/重複被跳過）" : ""))) return;
+  state.employees = state.employees.concat(res.list);
+  saveState();
+  renderAdmin();
+  renderSide();
+}
+function previewNames() {
+  const res = parseNames($("taNames").value);
+  if (!res.list.length) { alert("沒有解析到任何資料"); return; }
+  // 顯示於管理面板內嵌預覽區（取代 alert，方便現場對照）
+  const box = $("parsePreview");
+  box.style.display = "block";
+  box.innerHTML =
+    '<div style="margin-bottom:6px;color:#ffd700;">解析成功 <b>' + res.list.length +
+    '</b> 筆，部門固定 S90' +
+    (res.skipped ? '；<span style="color:#ff8a8a;">' + res.skipped + ' 筆被跳過（格式錯誤或重複工號）</span>' : '') +
+    '</div>' +
+    res.list.slice(0, 15).map(e => "· " + escHtml(e.no + " " + e.name + "（S90）")).join("<br>") +
+    (res.list.length > 15 ? "<br>…共 " + res.list.length + " 筆" : "");
+}
+
+// 清空資料（二次確認）
+function forceClear(what) {
+  const msgs = {
+    names:   "確定要清空「候選名單」嗎？（已中獎者不受影響）",
+    winners: "確定要清空「中獎紀錄」嗎？所有已中獎者將回到候選池，且無法復原！",
+    all:     "確定要「清空全部資料」嗎？名單、獎項、中獎紀錄將全部還原為預設值！"
+  };
+  if (!confirm(msgs[what] || "確定執行嗎？")) return;
+  if (what === "names") {
+    state.employees = [];
+    // 連帶移除沒有名字對應到的中獎紀錄（保留有名字的）
+    state.winners = state.winners.filter(w => state.employees.some(e => e.no === w.no));
+  } else if (what === "winners") {
+    state.winners = [];
+  } else if (what === "all") {
+    state = {
+      settings: { drawMode: state.settings.drawMode, activePoolId: null },
+      pools: JSON.parse(JSON.stringify(DEFAULT_POOLS)),
+      employees: JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES)),
+      winners: []
+    };
+    pendingQueue = [];
+    renderStage();
+  }
+  saveState();
+  renderAdmin();
+  renderSide();
+}
+
+// 獎項編輯列：新增／刪除
+function addPoolRow() {
+  const list = $("poolEditList");
+  const row = document.createElement("div");
+  row.className = "poolEdit";
+  row.innerHTML =
+    '<input type="text" name="pe-name" placeholder="獎項名稱" value="">' +
+    '<input type="number" name="pe-count" min="1" value="1">' +
+    '<button class="del" title="刪除" onclick="removePoolRow(this)">✕</button>';
+  list.appendChild(row);
+}
+function removePoolRow(btn) {
+  if (!confirm("確定刪除這個獎項嗎？")) return;
+  btn.parentElement.remove();
+}
+
+// 抽獎模式切換
+function setBatchMode(b) {
+  state.settings.drawMode = b ? "batch" : "single";
+  saveState();
+  $("modeBadge").textContent = b ? "目前：一次抽完該獎" : "目前：逐個抽獎";
+}
+
+// 儲存管理面板內容
+function saveAdmin() {
+  // 1) 獎項
+  const pools = [];
+  let id = 1;
+  $("poolEditList").querySelectorAll(".poolEdit").forEach(r => {
+    const name = r.querySelector('[name="pe-name"]').value.trim();
+    const count = parseInt(r.querySelector('[name="pe-count"]').value, 10) || 1;
+    if (!name) return;
+    pools.push({ id: id++, name: name, count: Math.max(1, count), color: "#ffd700" });
+  });
+  if (!pools.length) { alert("至少要有一個獎項"); return; }
+
+  // 2) 名單：以 textarea 全文為準（部門固定 S90）
+  const employees = parseNames($("taNames").value);
+  if (!employees.list.length) { alert("名單不能為空，請至少保留一筆資料"); return; }
+
+  // 3) 中獎紀錄：保留仍在名單內、且該獎項仍存在的得主
+  const validPoolIds = pools.map(p => p.id);
+  const validNos = new Set(employees.list.map(e => e.no));
+  const winners = state.winners.filter(w =>
+    validPoolIds.includes(w.poolId) && validNos.has(w.no)
+  );
+
+  // 4) 寫回
+  state.pools = pools;
+  state.employees = employees.list;
+  state.winners = winners;
+  if (!validPoolIds.includes(state.settings.activePoolId)) {
+    state.settings.activePoolId = nowPool() ? nowPool().id : null;
+  }
+  pendingQueue = [];
+  saveState();
+  closeAdmin();
+  renderStage();
+  renderSide();
+  alert("已儲存並套用！\n獎項 " + pools.length + " 個，名單 " + employees.list.length + " 人。");
+}
+
+/* =====================================================================
+   匯出 CSV（UTF-8 BOM，Excel 可直接開啟）
+   ===================================================================== */
+function exportCSV() {
+  if (!state.winners.length) { alert("目前沒有中獎紀錄可匯出"); return; }
+  let csv = "\uFEFF工號,姓名,部門,獎項\n";
+  state.winners.forEach(w => {
+    csv += [w.no, w.name, w.dept || "", w.poolName].join(",") + "\n";
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "尾牙中獎名單.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* =====================================================================
+   事件綁定 & 初始化
+   ===================================================================== */
+$("btnDraw").addEventListener("click", onDrawClick);
+$("btnUndo").addEventListener("click", undoLast);
+$("btnPrev").addEventListener("click", () => switchPool(-1));
+$("btnNext").addEventListener("click", () => switchPool(1));
+
+// 鍵盤：空白 = 開始／定格；← → = 切獎項；Esc×3 = 管理；Ctrl+E = 匯出
+document.addEventListener("keydown", e => {
+  const tag = e.target.tagName;
+  if (tag === "TEXTAREA" || tag === "INPUT") return;   // 輸入框內不攔截
+  if (e.code === "Space") { e.preventDefault(); onDrawClick(); return; }
+  if (e.key === "ArrowRight") { switchPool(1); return; }
+  if (e.key === "ArrowLeft") { switchPool(-1); return; }
+  if (e.key === "Escape") {
+    escCount++;
+    clearTimeout(escTimer);
+    escTimer = setTimeout(() => { escCount = 0; }, 1200);
+    if (escCount >= 3) {
+      escCount = 0;
+      $("adminMask").classList.contains("show") ? closeAdmin() : openAdmin();
+    }
+  }
+  if ((e.ctrlKey || e.metaKey) && (e.key === "e" || e.key === "E")) { e.preventDefault(); exportCSV(); }
+});
+
+// 初始化：接續上次進度
+renderStage();
+renderSide();
+</script>
+</body>
+</html>

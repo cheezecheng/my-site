@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CK · 課表</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-2: #161617;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-hover: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f5f7;
+      --text-2: #86868b;
+      --accent: #2997ff;
+      --blue: #0a84ff;
+      --radius: 18px;
+      --radius-lg: 28px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                   "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== 頂部導覽（Apple 風格） ===== */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(22, 22, 23, 0.8);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo .ck-badge {
+      background: linear-gradient(120deg, #2997ff, #64d2ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 28px; }
+    .nav-links a {
+      color: var(--text-2);
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a.active { color: var(--text); font-weight: 600; }
+
+    /* ===== Hero ===== */
+    .hero {
+      min-height: 46vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 150px 24px 70px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 0%, rgba(41,151,255,0.14), transparent),
+        radial-gradient(ellipse 55% 40% at 75% 85%, rgba(100,210,255,0.07), transparent);
+      pointer-events: none;
+    }
+    .hero .brand {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      background: linear-gradient(120deg, #2997ff, #64d2ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: clamp(46px, 8vw, 96px);
+      font-weight: 700;
+      letter-spacing: -2px;
+      line-height: 1.02;
+      background: linear-gradient(180deg, #ffffff 35%, #86868b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .hero h1 .dot {
+      background: linear-gradient(120deg, #2997ff, #64d2ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero .subtitle {
+      font-size: clamp(17px, 2.4vw, 24px);
+      color: var(--text-2);
+      font-weight: 500;
+      letter-spacing: -0.2px;
+    }
+    .hero .owner {
+      margin-top: 26px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 980px;
+      padding: 10px 22px;
+      backdrop-filter: blur(20px);
+      font-size: 15px;
+      color: var(--text);
+    }
+    .hero .owner .ava {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      background: linear-gradient(135deg, #2997ff, #64d2ff);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* ===== 工具列 ===== */
+    .toolbar {
+      max-width: 1080px;
+      margin: 10px auto 0;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .toolbar .hint {
+      font-size: 12px;
+      color: var(--text-2);
+      opacity: 0.8;
+    }
+    .toolbar-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 980px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s;
+    }
+    .btn:hover { background: var(--card-hover); border-color: rgba(255,255,255,0.3); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn.primary:hover { background: #0071e3; }
+    .btn svg { width: 14px; height: 14px; fill: currentColor; vertical-align: -2px; margin-right: 6px; }
+
+    /* ===== 課表表格 ===== */
+    .timetable-wrap {
+      max-width: 1080px;
+      margin: 24px auto 90px;
+      padding: 0 24px;
+    }
+    .status {
+      text-align: center;
+      min-height: 22px;
+      font-size: 14px;
+      color: var(--text-2);
+      margin: 14px 0;
+    }
+    .status.error { color: #ff6b6b; }
+    .status.ok { color: #30d158; }
+
+    .table-scroll {
+      overflow-x: auto;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      background: rgba(22,22,23,0.6);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    table.timetable {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    table.timetable th, table.timetable td {
+      padding: 12px 12px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    table.timetable thead th {
+      position: sticky;
+      top: 0;
+      background: rgba(22,22,23,0.95);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: 0.3px;
+      z-index: 2;
+      border-bottom: 1px solid rgba(255,255,255,0.16);
+    }
+    table.timetable thead th .en {
+      display: block;
+      font-size: 11px;
+      color: var(--text-2);
+      font-weight: 400;
+      margin-top: 3px;
+    }
+    table.timetable tbody td.period {
+      color: var(--text-2);
+      font-size: 12px;
+      line-height: 1.5;
+      width: 110px;
+      min-width: 110px;
+    }
+    table.timetable tbody td.period .no {
+      display: block;
+      font-size: 15px;
+      color: var(--text);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    table.timetable tbody tr:last-child td { border-bottom: none; }
+
+    /* 課程卡片 */
+    .course {
+      min-width: 108px;
+      border-radius: 14px;
+      padding: 10px 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--course-color, #2997ff);
+      transition: transform 0.2s, background 0.2s;
+    }
+    .course:hover { transform: translateY(-2px); background: var(--card-hover); }
+    .course .cn { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+    .course .ct { font-size: 11px; color: var(--text-2); margin-top: 4px; }
+    .course .cr { font-size: 11px; color: var(--text-2); margin-top: 2px; opacity: 0.8; }
+
+    /* ===== 匯入面板 ===== */
+    .import-panel {
+      max-width: 1080px;
+      margin: 0 auto 30px;
+      padding: 0 24px;
+      display: none;
+    }
+    .import-panel.show { display: block; }
+    .import-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(20px);
+    }
+    .import-box h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .import-box p { font-size: 13px; color: var(--text-2); line-height: 1.7; margin-bottom: 16px; }
+    .import-box textarea {
+      width: 100%;
+      min-height: 200px;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: Consolas, "SF Mono", monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      padding: 14px;
+      resize: vertical;
+      outline: none;
+      margin-bottom: 16px;
+    }
+    .import-box textarea:focus { border-color: rgba(41,151,255,0.6); }
+    .import-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .import-actions .btn { flex: 0 0 auto; }
+
+    /* ===== 頁尾 ===== */
+    .footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: var(--bg-2);
+      padding: 40px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    /* ===== 響應式 ===== */
+    @media (max-width: 768px) {
+      .nav-links { gap: 14px; }
+      .hero { padding-top: 120px; padding-bottom: 50px; }
+      .hero .brand { font-size: 12px; }
+      .toolbar { justify-content: center; text-align: center; }
+    }
+    @media (max-width: 520px) {
+      .nav-links a { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="logo" href="index.html">
+        <svg viewBox="0 0 384 512" style="width:18px;height:18px;fill:#f5f5f7"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.7-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 26.2 4.3 54.4Q13.9 385.8 39.3 405c11.3 9 24.8 13.4 40.7 13.4 13.6 0 32.1-9.6 43.6-9.6 11.9 0 28.9 9.9 47.3 9.9 15.6 0 29.5-4.6 41.7-13.8 20.5-14.7 28.9-36.6 25.2-60.3zM227.9 88.4c19.9-24.1 17.8-47.2 16.4-53.4-17.2 1.1-37.7 12.4-49.4 26.1-10.7 12.4-21.2 32.2-16.2 51.2 19.6 1.6 38.5-8.5 49.2-23.9z"/></svg>
+        <span><span class="ck-badge">CK</span> · 課表</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">天氣</a>
+        <a href="phonebook.html">電話簿</a>
+        <a href="ck.html" class="active">CK 課表</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="brand">CK · CLASS SCHEDULE</div>
+    <h1>我的課表<span class="dot">.</span></h1>
+    <p class="subtitle" id="subtitle">每週課程 · 一眼掌握</p>
+    <div class="owner" id="ownerBadge">
+      <span class="ava">柯</span>
+      <span>柯瑩蔓</span>
+    </div>
+  </section>
+
+  <!-- 工具列 -->
+  <div class="toolbar">
+    <div class="hint" id="hint">資料來源：assets/timetable_data.json · 課程可依你的實際課表修改</div>
+    <div class="toolbar-btns">
+      <button class="btn" onclick="toggleImport()">
+        <svg viewBox="0 0 24 24"><path d="M12 16l-5-5h3V4h4v7h3zM4 18h16v2H4z"/></svg>匯入課表
+      </button>
+      <button class="btn" onclick="resetData()">
+        <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z"/></svg>重設範例
+      </button>
+    </div>
+  </div>
+
+  <!-- 匯入面板 -->
+  <div class="import-panel" id="importPanel">
+    <div class="import-box">
+      <h3>匯入 / 編輯課表資料</h3>
+      <p>貼上 JSON 格式的課表資料後按「套用」。格式請參考 <code>assets/timetable_data.json</code>。
+        也可以直接編輯該檔案後重新整理頁面（伺服器載入的是檔案內容）。資料會暫存於瀏覽器，方便測試。</p>
+      <textarea id="importArea" spellcheck="false"></textarea>
+      <div class="import-actions">
+        <button class="btn primary" onclick="applyImport()">套用並顯示</button>
+        <button class="btn" onclick="loadCurrentData()">載入目前資料到編輯區</button>
+        <button class="btn" onclick="toggleImport()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 課表 -->
+  <section class="timetable-wrap">
+    <div class="status" id="status">載入課表中…</div>
+    <div class="table-scroll">
+      <table class="timetable" id="timetable">
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 頁尾 -->
+  <footer class="footer">
+    <div>CK · 柯瑩蔓 的每週課表</div>
+    <div>Apple 設計風格致敬 · 課表資料可隨時匯入更新</div>
+  </footer>
+
+  <script>
+    // ===== 內建範例資料（若 JSON 載入失敗時使用）=====
+    const FALLBACK_DATA = null;
+
+    let timetableData = null;
+
+    // ===== 載入資料 =====
+    async function loadData() {
+      const status = document.getElementById("status");
+      // 優先使用瀏覽器暫存（使用者匯入過）
+      try {
+        const saved = localStorage.getItem("ck_timetable");
+        if (saved) {
+          timetableData = JSON.parse(saved);
+          renderTimetable();
+          status.textContent = "已載入瀏覽器中的課表資料（點「重設範例」可還原）";
+          status.className = "status ok";
+          return;
+        }
+      } catch (e) { /* ignore */ }
+
+      // 從伺服器載入 JSON 檔
+      try {
+        const resp = await fetch("assets/timetable_data.json", { cache: "no-store" });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        timetableData = await resp.json();
+        renderTimetable();
+        status.textContent = "課表載入成功（資料來源：timetable_data.json）";
+        status.className = "status ok";
+      } catch (err) {
+        status.textContent = "無法載入課表資料檔：" + err.message + "（請確認透過 Web Server 開啟）";
+        status.className = "status error";
+      }
+    }
+
+    // ===== 渲染課表 =====
+    function renderTimetable() {
+      if (!timetableData) return;
+      const data = timetableData;
+      const periods = data.periods || [];
+      const days = data.days || ["週一", "週二", "週三", "週四", "週五", "週六"];
+      const courses = data.courses || {};
+
+      // 標題
+      if (data.owner) {
+        document.getElementById("subtitle").textContent = data.owner + " · 每週課程";
+        document.getElementById("ownerBadge").innerHTML =
+          '<span class="ava">' + data.owner.charAt(0) + '</span>' +
+          '<span>' + data.owner + '</span>';
+      }
+
+      // 表頭
+      const head = document.getElementById("tableHead");
+      let hHtml = "<tr><th>節次</th>";
+      days.forEach(d => {
+        const en = dayEn(d);
+        hHtml += '<th>' + d + '<span class="en">' + en + '</span></th>';
+      });
+      hHtml += "</tr>";
+      head.innerHTML = hHtml;
+
+      // 表身
+      const body = document.getElementById("tableBody");
+      let rows = "";
+      periods.forEach(p => {
+        rows += '<tr><td class="period"><span class="no">第 ' + p.id + ' 節</span>' + (p.time || "") + "</td>";
+        days.forEach(d => {
+          const cell = (courses[d] || {})[String(p.id)];
+          if (cell) {
+            const color = cell.color || "#2997ff";
+            rows += '<td><div class="course" style="--course-color:' + color + '">' +
+                    '<div class="cn">' + cell.name + '</div>' +
+                    (cell.type ? '<div class="ct">' + cell.type + '</div>' : "") +
+                    (cell.room ? '<div class="cr">教室 ' + cell.room + '</div>' : "") +
+                    "</div></td>";
+          } else {
+            rows += "<td></td>";
+          }
+        });
+        rows += "</tr>";
+      });
+      body.innerHTML = rows;
+    }
+
+    function dayEn(d) {
+      const map = { "週一": "MON", "週二": "TUE", "週三": "WED", "週四": "THU", "週五": "FRI", "週六": "SAT", "週日": "SUN" };
+      return map[d] || "";
+    }
+
+    // ===== 匯入功能 =====
+    function toggleImport() {
+      const panel = document.getElementById("importPanel");
+      panel.classList.toggle("show");
+      if (panel.classList.contains("show")) loadCurrentData();
+    }
+
+    function loadCurrentData() {
+      document.getElementById("importArea").value =
+        JSON.stringify(timetableData, null, 2) || "";
+    }
+
+    function applyImport() {
+      const status = document.getElementById("status");
+      try {
+        const parsed = JSON.parse(document.getElementById("importArea").value);
+        if (!parsed.periods || !parsed.days || !parsed.courses) {
+          throw new Error("格式不完整：需包含 periods、days、courses");
+        }
+        timetableData = parsed;
+        localStorage.setItem("ck_timetable", JSON.stringify(parsed));
+        renderTimetable();
+        status.textContent = "課表已套用並儲存到瀏覽器！";
+        status.className = "status ok";
+        toggleImport();
+      } catch (e) {
+        status.textContent = "匯入失敗：" + e.message;
+        status.className = "status error";
+      }
+    }
+
+    function resetData() {
+      localStorage.removeItem("ck_timetable");
+      location.reload();
+    }
+
+    // 初次載入
+    loadData();
+  </script>
+</body>
+</html>

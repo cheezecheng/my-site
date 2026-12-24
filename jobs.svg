@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Steve Jobs 致敬肖像">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d1d1f"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f2e4cf"/>
+      <stop offset="100%" stop-color="#d9bf9d"/>
+    </linearGradient>
+    <linearGradient id="turtleneck" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a3a3c"/>
+      <stop offset="100%" stop-color="#1c1c1e"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c8c8cc"/>
+      <stop offset="100%" stop-color="#a1a1a6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="400" height="400" fill="url(#bg)"/>
+  <rect width="400" height="400" fill="url(#glow)"/>
+
+  <!-- 微光暈（賈伯斯式舞台聚光燈） -->
+  <ellipse cx="200" cy="330" rx="170" ry="30" fill="#ffffff" opacity="0.06"/>
+
+  <!-- 黑色高領 -->
+  <path d="M108 400 C 118 300, 282 300, 292 400 Z" fill="url(#turtleneck)"/>
+
+  <!-- 肩膀 -->
+  <path d="M60 400 C 70 320, 140 310, 160 320 C 190 336, 210 336, 240 320 C 260 310, 330 320, 340 400 Z" fill="#232326"/>
+
+  <!-- 脖子 -->
+  <path d="M168 262 C 168 300, 232 300, 232 262" fill="url(#face)"/>
+
+  <!-- 頭髮（後方） -->
+  <path d="M112 170 C 104 240, 110 262, 118 262 L 282 262 C 290 262, 296 240, 288 170 C 278 130, 122 130, 112 170 Z" fill="url(#hair)"/>
+
+  <!-- 臉 -->
+  <path d="M140 170 C 122 260, 122 290, 142 300 C 166 312, 234 312, 258 300 C 278 290, 278 260, 260 170 C 252 150, 148 150, 140 170 Z" fill="url(#face)"/>
+
+  <!-- 鬍渣陰影（下顎） -->
+  <path d="M150 280 C 160 302, 240 302, 250 280 C 240 296, 160 296, 150 280 Z" fill="#c9ab87" opacity="0.55"/>
+
+  <!-- 耳朵 -->
+  <ellipse cx="140" cy="218" rx="9" ry="13" fill="#d9bf9d"/>
+  <ellipse cx="260" cy="218" rx="9" ry="13" fill="#d9bf9d"/>
+
+  <!-- 額頭髮絲 -->
+  <path d="M150 172 C 160 164, 182 158, 200 158 C 218 158, 240 164, 250 172 C 258 168, 250 154, 236 152 C 226 150, 174 150, 164 152 C 150 154, 142 168, 150 172 Z" fill="url(#hair)"/>
+
+  <!-- 眉毛 -->
+  <path d="M176 196 C 184 192, 196 192, 202 196" stroke="#4a4a4d" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M198 196 C 204 192, 216 192, 224 196" stroke="#4a4a4d" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+
+  <!-- 眼睛 -->
+  <ellipse cx="189" cy="208" rx="7.5" ry="4.5" fill="#2c2c2e"/>
+  <ellipse cx="211" cy="208" rx="7.5" ry="4.5" fill="#2c2c2e"/>
+  <ellipse cx="190" cy="207" rx="2" ry="1.6" fill="#ffffff" opacity="0.8"/>
+  <ellipse cx="212" cy="207" rx="2" ry="1.6" fill="#ffffff" opacity="0.8"/>
+
+  <!-- 眼鏡（標誌性圓框眼鏡） -->
+  <circle cx="189" cy="208" r="16" fill="none" stroke="#1c1c1e" stroke-width="4"/>
+  <circle cx="211" cy="208" r="16" fill="none" stroke="#1c1c1e" stroke-width="4"/>
+  <path d="M173 208 C 168 208, 162 210, 158 214" stroke="#1c1c1e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M227 208 C 232 208, 238 210, 242 214" stroke="#1c1c1e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M205 208 L 195 208" stroke="#1c1c1e" stroke-width="4"/>
+
+  <!-- 鼻子 -->
+  <path d="M200 212 C 195 224, 196 232, 201 236" stroke="#c9ab87" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+  <!-- 微笑 -->
+  <path d="M184 252 C 190 258, 210 258, 216 252" stroke="#8a6f52" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+
+  <!-- 鬍鬚 -->
+  <path d="M166 236 C 170 264, 230 264, 234 236 C 228 254, 172 254, 166 236 Z" fill="none" stroke="#b8c4cc" stroke-width="2.5" opacity="0.8"/>
+
+  <!-- 蘋果咬一口標誌（領口的 Apple logo 隱喻） -->
+  <g opacity="0.85">
+    <path d="M200 268
+      C 198 262, 188 256, 196 250
+      C 202 245, 216 245, 222 250
+      C 230 256, 220 262, 218 268
+      C 216 274, 206 276, 202 276
+      C 196 276, 201 272, 200 268 Z"
+      fill="#f5f5f7"/>
+    <path d="M208 246 C 207 240, 212 234, 218 234" stroke="#f5f5f7" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

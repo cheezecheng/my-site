@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>電話簿 · Contact</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-2: #161617;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-hover: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f5f7;
+      --text-2: #86868b;
+      --accent: #2997ff;
+      --blue: #0a84ff;
+      --green: #30d158;
+      --red: #ff453a;
+      --radius: 18px;
+      --radius-lg: 28px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                   "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== 頂部導覽（Apple 風格） ===== */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(22, 22, 23, 0.8);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo svg { width: 18px; height: 18px; fill: var(--text); }
+    .logo .pb-badge {
+      background: linear-gradient(120deg, #2997ff, #64d2ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 28px; }
+    .nav-links a {
+      color: var(--text-2);
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a.active { color: var(--text); font-weight: 600; }
+
+    /* ===== Hero ===== */
+    .hero {
+      min-height: 46vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 150px 24px 70px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 0%, rgba(41,151,255,0.14), transparent),
+        radial-gradient(ellipse 55% 40% at 75% 85%, rgba(100,210,255,0.07), transparent);
+      pointer-events: none;
+    }
+    .hero .brand {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      background: linear-gradient(120deg, #2997ff, #64d2ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: clamp(46px, 8vw, 96px);
+      font-weight: 700;
+      letter-spacing: -2px;
+      line-height: 1.02;
+      background: linear-gradient(180deg, #ffffff 35%, #86868b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .hero h1 .dot {
+      background: linear-gradient(120deg, #2997ff, #64d2ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero .subtitle {
+      font-size: clamp(17px, 2.4vw, 24px);
+      color: var(--text-2);
+      font-weight: 500;
+      letter-spacing: -0.2px;
+    }
+
+    /* ===== 工具列 ===== */
+    .toolbar {
+      max-width: 1080px;
+      margin: 10px auto 0;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .toolbar .hint {
+      font-size: 12px;
+      color: var(--text-2);
+      opacity: 0.8;
+    }
+    .toolbar-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 980px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s;
+    }
+    .btn:hover { background: var(--card-hover); border-color: rgba(255,255,255,0.3); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn.primary:hover { background: #0071e3; }
+    .btn svg { width: 14px; height: 14px; fill: currentColor; vertical-align: -2px; margin-right: 6px; }
+
+    /* ===== 搜尋列 ===== */
+    .search-wrap {
+      max-width: 1080px;
+      margin: 30px auto 0;
+      padding: 0 24px;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 980px;
+      padding: 6px 6px 6px 20px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: all 0.3s;
+      max-width: 560px;
+    }
+    .search-box:focus-within {
+      border-color: rgba(41,151,255,0.6);
+      background: rgba(255,255,255,0.1);
+      box-shadow: 0 0 0 4px rgba(41,151,255,0.15);
+    }
+    .search-box svg { width: 18px; height: 18px; fill: var(--text-2); flex-shrink: 0; }
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+      padding: 12px 0;
+      min-width: 0;
+    }
+    .search-box input::placeholder { color: var(--text-2); }
+    .search-box .clear-btn {
+      background: var(--card-hover);
+      border: none;
+      color: var(--text-2);
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .search-box .clear-btn:hover { color: var(--text); }
+
+    /* ===== 聯絡人卡片 ===== */
+    .pb-wrap {
+      max-width: 1080px;
+      margin: 26px auto 90px;
+      padding: 0 24px;
+    }
+    .status {
+      text-align: center;
+      min-height: 22px;
+      font-size: 14px;
+      color: var(--text-2);
+      margin: 6px 0 18px;
+    }
+    .status.error { color: #ff6b6b; }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .contact-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 20px 16px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: transform 0.25s, background 0.25s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .contact-card:hover { transform: translateY(-3px); background: var(--card-hover); }
+    .contact-card .avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #2997ff, #64d2ff);
+    }
+    .contact-card .cname {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 12px;
+    }
+    .contact-card .crow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-2);
+      margin-bottom: 7px;
+    }
+    .contact-card .crow svg { width: 14px; height: 14px; fill: var(--text-2); flex-shrink: 0; }
+    .contact-card .crow .val { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .contact-card .cbtns {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .mini-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-size: 12px;
+      font-family: inherit;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 980px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mini-btn:hover { background: var(--card-hover); color: var(--text); border-color: rgba(255,255,255,0.3); }
+    .mini-btn.edit { color: var(--accent); }
+    .mini-btn.edit:hover { color: #fff; background: var(--accent); border-color: transparent; }
+    .mini-btn.del { color: var(--red); }
+    .mini-btn.del:hover { color: #fff; background: var(--red); border-color: transparent; }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-2);
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .empty .big { font-size: 40px; margin-bottom: 14px; }
+
+    /* ===== 表單彈窗 ===== */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal-mask.show { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+    .modal h3 {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 4px;
+    }
+    .modal .msub {
+      font-size: 13px;
+      color: var(--text-2);
+      margin-bottom: 22px;
+    }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-2);
+      margin-bottom: 6px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .field input {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      padding: 11px 14px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .field input:focus {
+      border-color: rgba(41,151,255,0.6);
+      box-shadow: 0 0 0 3px rgba(41,151,255,0.15);
+    }
+    .field input::placeholder { color: var(--text-2); opacity: 0.7; }
+    .modal-btns {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+      justify-content: flex-end;
+    }
+    .modal-btns .btn { flex: 1; text-align: center; }
+
+    /* ===== 頁尾 ===== */
+    .footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: var(--bg-2);
+      padding: 40px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .footer .apple {
+      font-style: italic;
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+
+    /* ===== 響應式 ===== */
+    @media (max-width: 900px) {
+      .contact-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { gap: 14px; }
+      .nav-links a { font-size: 11px; }
+      .contact-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 110px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="logo" href="index.html">
+        <svg viewBox="0 0 384 512"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.7-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 26.2 4.3 54.4Q13.9 385.8 39.3 405c11.3 9 24.8 13.4 40.7 13.4 13.6 0 32.1-9.6 43.6-9.6 11.9 0 28.9 9.9 47.3 9.9 15.6 0 29.5-4.6 41.7-13.8 20.5-14.7 28.9-36.6 25.2-60.3zM227.9 88.4c19.9-24.1 17.8-47.2 16.4-53.4-17.2 1.1-37.7 12.4-49.4 26.1-10.7 12.4-21.2 32.2-16.2 51.2 19.6 1.6 38.5-8.5 49.2-23.9z"/></svg>
+        <span><span class="pb-badge">電話簿</span> · Contact</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">天氣</a>
+        <a href="phonebook.html" class="active">電話簿</a>
+        <a href="ck.html">CK 課表</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="brand">CONTACTS · 內部通訊錄</div>
+    <h1>電話簿<span class="dot">.</span></h1>
+    <p class="subtitle">同事分機與手機 · 一鍵搜尋</p>
+  </section>
+
+  <!-- 工具列 -->
+  <div class="toolbar">
+    <div class="hint" id="hint">共 <b id="totalCount" style="color:var(--text)">0</b> 位聯絡人 · 資料儲存於本機瀏覽器</div>
+    <div class="toolbar-btns">
+      <button class="btn" onclick="exportCSV()">⬇ 匯出 CSV</button>
+      <button class="btn primary" onclick="openModal()">＋ 新增聯絡人</button>
+    </div>
+  </div>
+
+  <!-- 搜尋列 -->
+  <div class="search-wrap">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+      <input id="searchInput" type="text" placeholder="搜尋姓名、分機或手機…" autocomplete="off">
+      <button class="clear-btn" id="clearSearch" onclick="clearSearch()" title="清除搜尋">✕</button>
+    </div>
+  </div>
+
+  <!-- 電話簿主區 -->
+  <div class="pb-wrap">
+    <div class="status" id="status"></div>
+    <div class="contact-grid" id="contactGrid"></div>
+  </div>
+
+  <!-- 頁尾 -->
+  <footer class="footer">
+    <div class="apple">“Stay hungry, stay foolish.” — Steve Jobs</div>
+    <div>Apple 風格致敬 · 華通電腦內部測試服務 · 電話簿資料以 localStorage 儲存於本機</div>
+  </footer>
+
+  <!-- 新增／編輯表單彈窗 -->
+  <div class="modal-mask" id="modalMask">
+    <div class="modal">
+      <h3 id="modalTitle">新增聯絡人</h3>
+      <div class="msub" id="modalSub">填寫聯絡人資訊後儲存</div>
+      <div class="field">
+        <label>姓名 *</label>
+        <input id="fName" type="text" placeholder="例如：張三" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>分機</label>
+        <input id="fExt" type="text" placeholder="例如：8234" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>手機</label>
+        <input id="fMobile" type="text" placeholder="例如：0912-345-678" autocomplete="off">
+      </div>
+      <div class="modal-btns">
+        <button class="btn" onclick="closeModal()">取消</button>
+        <button class="btn primary" onclick="saveContact()">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 資料層（localStorage） =====
+    const PB_KEY = "compeqPhonebook";
+    const DEFAULT_CONTACTS = [
+      { id: 1, name: "張三",   ext: "8101", mobile: "0912-345-001" },
+      { id: 2, name: "李四",   ext: "8102", mobile: "0912-345-002" },
+      { id: 3, name: "王五",   ext: "8103", mobile: "0912-345-003" },
+      { id: 4, name: "趙六",   ext: "8104", mobile: "0912-345-004" },
+      { id: 5, name: "錢七",   ext: "8105", mobile: "0912-345-005" },
+      { id: 6, name: "孫八",   ext: "8106", mobile: "0912-345-006" },
+      { id: 7, name: "周九",   ext: "8107", mobile: "0912-345-007" },
+      { id: 8, name: "吳十",   ext: "8108", mobile: "0912-345-008" },
+      { id: 9, name: "鄭十一", ext: "8109", mobile: "0912-345-009" },
+      { id: 10, name: "陳十二", ext: "8110", mobile: "0912-345-010" },
+      { id: 11, name: "林十三", ext: "8111", mobile: "0912-345-011" },
+      { id: 12, name: "黃十四", ext: "8112", mobile: "0912-345-012" }
+    ];
+
+    let contacts = [];
+    let editingId = null;
+
+    function loadContacts() {
+      try {
+        const raw = localStorage.getItem(PB_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) { contacts = arr; return; }
+        }
+      } catch (e) { /* 資料毀損就用預設 */ }
+      contacts = JSON.parse(JSON.stringify(DEFAULT_CONTACTS));
+      saveContacts();
+    }
+    function saveContacts() {
+      try { localStorage.setItem(PB_KEY, JSON.stringify(contacts)); } catch (e) {}
+    }
+    function nextId() {
+      return contacts.reduce((m, c) => Math.max(m, c.id || 0), 0) + 1;
+    }
+
+    // ===== 渲染 =====
+    const $ = id => document.getElementById(id);
+
+    function render() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const list = contacts.filter(c => {
+        if (!q) return true;
+        return (c.name || "").toLowerCase().includes(q) ||
+               (c.ext || "").toLowerCase().includes(q) ||
+               (c.mobile || "").toLowerCase().includes(q);
+      });
+      $("totalCount").textContent = contacts.length;
+      $("clearSearch").style.display = q ? "flex" : "none";
+
+      const grid = $("contactGrid");
+      if (!list.length) {
+        grid.innerHTML =
+          '<div class="empty"><div class="big">📇</div>' +
+          (contacts.length ? "沒有符合「" + q + "」的聯絡人" : "電話簿還是空的，按右上角「＋ 新增聯絡人」開始") +
+          '</div>';
+        return;
+      }
+      grid.innerHTML = list.map(c => {
+        const initial = (c.name || "?").trim().charAt(0);
+        return `
+        <div class="contact-card">
+          <div class="avatar">${esc(initial)}</div>
+          <div class="cname">${esc(c.name || "（未命名）")}</div>
+          <div class="crow">
+            <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24 11.36 11.36 0 0 0 3.57.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.36 11.36 0 0 0 .57 3.57 1 1 0 0 1-.25 1.02z"/></svg>
+            <span class="val">${c.ext ? esc(c.ext) : "—"}</span>
+          </div>
+          <div class="crow">
+            <svg viewBox="0 0 24 24"><path d="M17 1.01 7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
+            <span class="val">${c.mobile ? esc(c.mobile) : "—"}</span>
+          </div>
+          <div class="cbtns">
+            <button class="mini-btn edit" onclick="openModal(${c.id})">✎ 編輯</button>
+            <button class="mini-btn del" onclick="removeContact(${c.id})">🗑 刪除</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // ===== 新增／編輯 =====
+    function openModal(id) {
+      editingId = id || null;
+      const c = editingId ? contacts.find(x => x.id === editingId) : null;
+      $("modalTitle").textContent = c ? "編輯聯絡人" : "新增聯絡人";
+      $("modalSub").textContent = c ? "修改 " + c.name + " 的聯絡資訊" : "填寫聯絡人資訊後儲存";
+      $("fName").value = c ? c.name : "";
+      $("fExt").value = c ? c.ext : "";
+      $("fMobile").value = c ? c.mobile : "";
+      $("modalMask").classList.add("show");
+      setTimeout(() => $("fName").focus(), 30);
+    }
+    function closeModal() {
+      $("modalMask").classList.remove("show");
+      editingId = null;
+    }
+    function saveContact() {
+      const name = $("fName").value.trim();
+      const ext = $("fExt").value.trim();
+      const mobile = $("fMobile").value.trim();
+      if (!name) { $("fName").focus(); return; }
+
+      if (editingId) {
+        const c = contacts.find(x => x.id === editingId);
+        if (c) { c.name = name; c.ext = ext; c.mobile = mobile; }
+      } else {
+        contacts.push({ id: nextId(), name: name, ext: ext, mobile: mobile });
+      }
+      saveContacts();
+      closeModal();
+      render();
+    }
+    function removeContact(id) {
+      const c = contacts.find(x => x.id === id);
+      if (!c) return;
+      if (!confirm("確定刪除「" + c.name + "」嗎？")) return;
+      contacts = contacts.filter(x => x.id !== id);
+      saveContacts();
+      render();
+    }
+
+    // ===== 搜尋 =====
+    function clearSearch() {
+      $("searchInput").value = "";
+      render();
+    }
+
+    // ===== CSV 匯出（UTF-8 BOM，Excel 可直接開啟） =====
+    function exportCSV() {
+      if (!contacts.length) { alert("電話簿目前沒有聯絡人可匯出"); return; }
+      let csv = "\uFEFF姓名,分機,手機\n";
+      contacts.forEach(c => {
+        csv += [c.name || "", c.ext || "", c.mobile || ""].join(",") + "\n";
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "電話簿.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // ===== 事件綁定 & 初始化 =====
+    $("searchInput").addEventListener("input", render);
+    $("searchInput").addEventListener("keydown", e => { if (e.key === "Escape") clearSearch(); });
+    $("modalMask").addEventListener("click", e => { if (e.target === $("modalMask")) closeModal(); });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && $("modalMask").classList.contains("show")) closeModal();
+    });
+
+    loadContacts();
+    render();
+  </script>
+</body>
+</html>

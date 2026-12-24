@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>天氣查詢 - 華通電腦</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+      background: linear-gradient(160deg, #0b3d6e 0%, #1e7bb8 55%, #55b7e8 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      background: rgba(255,255,255,0.95);
+      border-radius: 20px;
+      padding: 40px 48px;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.35);
+      text-align: center;
+    }
+    h1 { font-size: 26px; color: #0b3d6e; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: #888; margin-bottom: 24px; }
+    .search {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .search input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #d0d7de;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search input:focus { border-color: #1e7bb8; }
+    .search button {
+      padding: 12px 22px;
+      background: #1e7bb8;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .search button:hover { background: #0b5f95; }
+    .search button:disabled { background: #9db8cc; cursor: wait; }
+    .city-name { font-size: 22px; font-weight: 700; color: #0b3d6e; margin-bottom: 6px; }
+    .icon { font-size: 64px; margin: 12px 0; }
+    .temp { font-size: 52px; font-weight: 800; color: #0b3d6e; line-height: 1.1; }
+    .temp small { font-size: 24px; font-weight: 400; color: #666; }
+    .desc { font-size: 18px; color: #444; margin-top: 6px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .item {
+      background: #f2f7fb;
+      border-radius: 12px;
+      padding: 12px 8px;
+    }
+    .item .label { font-size: 12px; color: #888; }
+    .item .value { font-size: 17px; font-weight: 700; color: #0b3d6e; margin-top: 4px; }
+    .forcast-title { margin-top: 28px; font-size: 15px; font-weight: 700; color: #0b3d6e; text-align: left; }
+    .hourly {
+      display: flex;
+      overflow-x: auto;
+      gap: 8px;
+      margin-top: 10px;
+      padding-bottom: 6px;
+    }
+    .hour {
+      flex: 0 0 auto;
+      background: #f8fbfd;
+      border: 1px solid #e2ebf2;
+      border-radius: 10px;
+      padding: 10px 8px;
+      min-width: 64px;
+      text-align: center;
+    }
+    .hour .h { font-size: 12px; color: #888; }
+    .hour .t { font-size: 16px; font-weight: 700; color: #0b3d6e; margin-top: 4px; }
+    .error { color: #c62828; font-size: 14px; margin-top: 12px; min-height: 20px; }
+    .loading { color: #666; font-size: 14px; margin-top: 12px; min-height: 20px; }
+    .footer { margin-top: 22px; font-size: 11px; color: #aaa; }
+    /* weather icon mapping */
+    .w-sunny { color: #f9a825; }
+    .w-partly { color: #f9a825; }
+    .w-cloudy { color: #78909c; }
+    .w-fog { color: #90a4ae; }
+    .w-drizzle { color: #42a5f5; }
+    .w-rain { color: #1e88e5; }
+    .w-snow { color: #90caf9; }
+    .w-thunder { color: #7e57c2; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🌦️ 天氣查詢</h1>
+    <div class="sub">華通電腦 · 內部測試服務</div>
+
+    <div class="search">
+      <input id="cityInput" type="text" placeholder="輸入城市，例如：台北" value="台北">
+      <button id="searchBtn" onclick="searchWeather()">查詢</button>
+    </div>
+
+    <div id="result"></div>
+    <div class="loading" id="loading"></div>
+    <div class="error" id="error"></div>
+
+    <div class="footer">資料來源：Open-Meteo（經公司代理轉接）· 僅供內部測試</div>
+  </div>
+
+  <script>
+    // 天氣代碼（WMO）對照表
+    const WMO = {
+      0:  { t: "晴",       i: "☀️", c: "w-sunny" },
+      1:  { t: "大致晴朗", i: "🌤️", c: "w-partly" },
+      2:  { t: "多雲",     i: "⛅", c: "w-partly" },
+      3:  { t: "陰天",     i: "☁️", c: "w-cloudy" },
+      45: { t: "霧",       i: "🌫️", c: "w-fog" },
+      48: { t: "霧凇",     i: "🌫️", c: "w-fog" },
+      51: { t: "毛毛雨",   i: "🌦️", c: "w-drizzle" },
+      53: { t: "毛毛雨",   i: "🌦️", c: "w-drizzle" },
+      55: { t: "毛毛雨",   i: "🌦️", c: "w-drizzle" },
+      61: { t: "小雨",     i: "🌧️", c: "w-rain" },
+      63: { t: "中雨",     i: "🌧️", c: "w-rain" },
+      65: { t: "大雨",     i: "🌧️", c: "w-rain" },
+      71: { t: "小雪",     i: "🌨️", c: "w-snow" },
+      73: { t: "中雪",     i: "🌨️", c: "w-snow" },
+      75: { t: "大雪",     i: "❄️", c: "w-snow" },
+      80: { t: "陣雨",     i: "🌦️", c: "w-rain" },
+      81: { t: "陣雨",     i: "🌧️", c: "w-rain" },
+      82: { t: "強陣雨",   i: "⛈️", c: "w-rain" },
+      95: { t: "雷雨",     i: "⛈️", c: "w-thunder" },
+      96: { t: "雷雨伴冰雹", i: "⛈️", c: "w-thunder" },
+      99: { t: "強雷雨",   i: "⛈️", c: "w-thunder" }
+    };
+
+    const WEATHER_URL = "/api/weather";
+
+    // 台灣常用城市座標（可自行擴充）
+    const TAIWAN_CITIES = {
+      "台北": [25.03, 121.56], "新北": [25.01, 121.46], "基隆": [25.13, 121.74],
+      "桃園": [24.99, 121.30], "新竹": [24.81, 120.97], "苗栗": [24.56, 120.82],
+      "台中": [24.14, 120.67], "彰化": [24.08, 120.54], "南投": [23.91, 120.69],
+      "雲林": [23.71, 120.43], "嘉義": [23.48, 120.45], "台南": [22.99, 120.21],
+      "高雄": [22.62, 120.31], "屏東": [22.55, 120.55], "宜蘭": [24.70, 121.74],
+      "花蓮": [23.98, 121.60], "台東": [22.76, 121.15], "澎湖": [23.57, 119.58],
+      "金門": [24.44, 118.32], "馬祖": [26.16, 119.95], "香港": [22.32, 114.17],
+      "澳門": [22.20, 113.55], "上海": [31.23, 121.47], "深圳": [22.54, 114.06]
+    };
+
+    function getCoords(name) {
+      name = name.trim();
+      if (TAIWAN_CITIES[name]) return { name: name, coords: TAIWAN_CITIES[name] };
+      return { name: name, coords: null }; // 交由後端用地理編碼查詢
+    }
+
+    async function searchWeather() {
+      const input = document.getElementById("cityInput").value.trim();
+      const btn = document.getElementById("searchBtn");
+      const loading = document.getElementById("loading");
+      const error = document.getElementById("error");
+      const result = document.getElementById("result");
+
+      if (!input) { error.textContent = "請輸入城市名稱"; return; }
+
+      btn.disabled = true;
+      loading.textContent = "查詢中，請稍候…";
+      error.textContent = "";
+      result.innerHTML = "";
+
+      const city = getCoords(input);
+
+      try {
+        let url = WEATHER_URL + "?city=" + encodeURIComponent(city.name);
+        if (city.coords) url += "&lat=" + city.coords[0] + "&lon=" + city.coords[1];
+
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "查詢失敗");
+
+        render(data, city.name);
+      } catch (e) {
+        error.textContent = "查詢失敗：" + e.message;
+      } finally {
+        btn.disabled = false;
+        loading.textContent = "";
+      }
+    }
+
+    function render(data, cityName) {
+      const w = WMO[data.weather_code] || { t: data.weather_description || "未知", i: "🌡️", c: "" };
+      const isDay = data.is_day === 1;
+      const hourList = (data.hourly || []).map(h =>
+        `<div class="hour"><div class="h">${h.time}</div><div class="t">${h.temp}°</div>${wFor(h.code)}</div>`
+      ).join("");
+
+      document.getElementById("result").innerHTML = `
+        <div class="city-name">📍 ${cityName}${data.city ? "（" + data.city + "）" : ""}</div>
+        <div class="icon ${w.c}">${w.i}</div>
+        <div class="temp">${data.temperature}°<small>C</small></div>
+        <div class="desc">${w.t}${isDay ? "" : " · 夜間"}</div>
+        <div class="grid">
+          <div class="item"><div class="label">體感溫度</div><div class="value">${data.apparent_temperature}°</div></div>
+          <div class="item"><div class="label">濕度</div><div class="value">${data.humidity}%</div></div>
+          <div class="item"><div class="label">風速</div><div class="value">${data.wind_speed} km/h</div></div>
+        </div>
+        ${hourList ? `<div class="forcast-title">未來 12 小時預報</div><div class="hourly">${hourList}</div>` : ""}
+      `;
+    }
+
+    function wFor(code) {
+      const w = WMO[code];
+      return w ? `<div style="font-size:16px" title="${w.t}">${w.i}</div>` : "";
+    }
+
+    // Enter 鍵查詢
+    document.getElementById("cityInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") searchWeather();
+    });
+
+    // 初次載入自動查詢台北
+    searchWeather();
+  </script>
+</body>
+</html>

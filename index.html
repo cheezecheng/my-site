@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apple 天氣 · 致敬 Steve Jobs</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-2: #161617;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-hover: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f5f7;
+      --text-2: #86868b;
+      --accent: #2997ff;
+      --blue: #0a84ff;
+      --radius: 18px;
+      --radius-lg: 28px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                   "Segoe UI", "Microsoft JhengHei", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== 頂部導覽 ===== */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(22, 22, 23, 0.8);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .nav-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo svg { width: 18px; height: 18px; fill: var(--text); }
+    .nav-links { display: flex; gap: 28px; }
+    .nav-links a {
+      color: var(--text-2);
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ===== Hero（賈伯斯致敬區）===== */
+    .hero {
+      min-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 140px 24px 90px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(41,151,255,0.12), transparent),
+        radial-gradient(ellipse 60% 40% at 20% 80%, rgba(10,132,255,0.06), transparent);
+      pointer-events: none;
+    }
+    .jobs-portrait {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.15);
+      box-shadow: 0 0 0 8px rgba(255,255,255,0.04), 0 0 60px rgba(41,151,255,0.25);
+      margin-bottom: 36px;
+      animation: float 7s ease-in-out infinite;
+    }
+    .jobs-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .hero h1 {
+      font-size: clamp(40px, 7vw, 80px);
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1.05;
+      background: linear-gradient(180deg, #ffffff 30%, #86868b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    .hero h1 .with-gradient {
+      background: linear-gradient(120deg, #2997ff, #64d2ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero .tagline {
+      font-size: clamp(18px, 2.6vw, 28px);
+      color: var(--text-2);
+      font-weight: 500;
+      letter-spacing: -0.2px;
+      margin-bottom: 20px;
+    }
+    .hero .quote {
+      font-size: 15px;
+      color: var(--text-2);
+      font-style: italic;
+      line-height: 1.8;
+      max-width: 620px;
+      opacity: 0.85;
+    }
+
+    /* ===== 搜尋列 ===== */
+    .search-wrap {
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 980px;
+      padding: 8px 8px 8px 22px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: all 0.3s;
+    }
+    .search-box:focus-within {
+      border-color: rgba(41,151,255,0.6);
+      background: rgba(255,255,255,0.1);
+      box-shadow: 0 0 0 4px rgba(41,151,255,0.15);
+    }
+    .search-box svg { width: 18px; height: 18px; fill: var(--text-2); flex-shrink: 0; }
+    .search-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+      padding: 12px 0;
+    }
+    .search-box input::placeholder { color: var(--text-2); }
+    .search-box button {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      padding: 12px 24px;
+      border-radius: 980px;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .search-box button:hover { background: #0071e3; }
+    .search-box button:disabled { opacity: 0.5; cursor: wait; }
+    .quick-cities {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+    .quick-cities button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      font-size: 13px;
+      font-family: inherit;
+      padding: 8px 16px;
+      border-radius: 980px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s;
+    }
+    .quick-cities button:hover {
+      background: var(--card-hover);
+      color: var(--text);
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    /* ===== 天氣顯示 ===== */
+    .weather-area {
+      max-width: 980px;
+      margin: 60px auto 80px;
+      padding: 0 24px;
+    }
+    .status {
+      text-align: center;
+      min-height: 24px;
+      font-size: 15px;
+      color: var(--text-2);
+      margin: 20px 0;
+    }
+    .status.error { color: #ff6b6b; }
+
+    .weather-hidden { display: none; }
+
+    .weather-hero {
+      text-align: center;
+      padding: 40px 24px 48px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(41,151,255,0.18), rgba(255,255,255,0.02));
+      border: 1px solid rgba(41,151,255,0.2);
+      position: relative;
+      overflow: hidden;
+    }
+    .weather-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 60% 60% at 50% 0%, rgba(100,210,255,0.15), transparent);
+      pointer-events: none;
+    }
+    .weather-hero .city {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      margin-bottom: 4px;
+    }
+    .weather-hero .region { font-size: 15px; color: var(--text-2); margin-bottom: 18px; }
+    .weather-hero .big-temp {
+      font-size: clamp(72px, 12vw, 120px);
+      font-weight: 200;
+      letter-spacing: -3px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .weather-hero .big-temp span { font-size: 0.4em; font-weight: 400; vertical-align: 0.25em; }
+    .weather-hero .condition {
+      font-size: 20px;
+      color: var(--text-2);
+      font-weight: 500;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .weather-hero .updated { font-size: 12px; color: var(--text-2); opacity: 0.7; }
+
+    /* 詳細數據卡 */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .detail-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: transform 0.25s, background 0.25s;
+    }
+    .detail-card:hover { transform: translateY(-3px); background: var(--card-hover); }
+    .detail-card .label { font-size: 13px; color: var(--text-2); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .detail-card .value { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+    .detail-card .value small { font-size: 15px; font-weight: 400; color: var(--text-2); }
+
+    /* 逐時預報 */
+    .hourly-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin: 40px 0 14px;
+    }
+    .hourly-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 6px 2px 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.2) transparent;
+    }
+    .hourly-scroll::-webkit-scrollbar { height: 5px; }
+    .hourly-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+    .hour-card {
+      flex: 0 0 auto;
+      min-width: 72px;
+      text-align: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 8px;
+      backdrop-filter: blur(20px);
+    }
+    .hour-card .h { font-size: 13px; color: var(--text-2); }
+    .hour-card .i { font-size: 26px; margin: 10px 0; }
+    .hour-card .t { font-size: 18px; font-weight: 700; }
+
+    /* 3 日預報 */
+    .daily-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin: 32px 0 14px;
+    }
+    .daily-list {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(20px);
+      overflow: hidden;
+    }
+    .daily-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr 1fr;
+      align-items: center;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    .daily-row:last-child { border-bottom: none; }
+    .daily-row:hover { background: var(--card-hover); }
+    .daily-row .day { font-weight: 600; font-size: 15px; }
+    .daily-row .di { font-size: 22px; text-align: center; }
+    .daily-row .hi { font-weight: 700; font-size: 15px; text-align: right; }
+    .daily-row .lo { color: var(--text-2); font-size: 15px; text-align: right; }
+
+    /* ===== 致敬區 ===== */
+    .tribute {
+      max-width: 980px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+      text-align: center;
+    }
+    .tribute h2 {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+      margin-bottom: 24px;
+    }
+    .tribute-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .tribute-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      backdrop-filter: blur(20px);
+    }
+    .tribute-card .qi { font-size: 40px; margin-bottom: 12px; }
+    .tribute-card .qt { font-size: 17px; font-weight: 600; line-height: 1.5; margin-bottom: 10px; }
+    .tribute-card .qa { color: var(--text-2); font-size: 13px; }
+
+    /* ===== 頁尾 ===== */
+    .footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: var(--bg-2);
+      padding: 40px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .footer .apple {
+      font-style: italic;
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+
+    /* ===== 響應式 ===== */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .detail-grid { grid-template-columns: 1fr 1fr; }
+      .tribute-grid { grid-template-columns: 1fr; }
+      .daily-row { grid-template-columns: 1fr auto 1fr 1fr; padding: 14px 16px; }
+      .hero { padding-top: 110px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導覽列（Apple 風格） -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="logo" href="/">
+        <svg viewBox="0 0 384 512"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.7-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 26.2 4.3 54.4Q13.9 385.8 39.3 405c11.3 9 24.8 13.4 40.7 13.4 13.6 0 32.1-9.6 43.6-9.6 11.9 0 28.9 9.9 47.3 9.9 15.6 0 29.5-4.6 41.7-13.8 20.5-14.7 28.9-36.6 25.2-60.3zM227.9 88.4c19.9-24.1 17.8-47.2 16.4-53.4-17.2 1.1-37.7 12.4-49.4 26.1-10.7 12.4-21.2 32.2-16.2 51.2 19.6 1.6 38.5-8.5 49.2-23.9z"/></svg>
+        <span>Apple 天氣</span>
+      </a>
+      <div class="nav-links">
+        <a href="#weather">天氣</a>
+        <a href="#forecast">預報</a>
+        <a href="#tribute">致敬</a>
+        <a href="phonebook.html">電話簿</a>
+        <a href="ck.html">CK 課表</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero：賈伯斯致敬 -->
+  <section class="hero">
+    <div class="jobs-portrait">
+      <img src="assets/jobs.svg" alt="Steve Jobs 致敬肖像">
+    </div>
+    <h1>Stay Hungry.<br><span class="with-gradient">Stay Foolish.</span></h1>
+    <p class="tagline">Apple 風格的極簡天氣體驗</p>
+    <p class="quote">「我們在這裡，是為了在宇宙中留下痕跡。」<br>— 向 Steve Jobs 致敬</p>
+
+    <div class="search-wrap" style="margin-top:44px">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+        <input id="cityInput" type="text" placeholder="輸入城市 · 搜尋全世界天氣" value="台北">
+        <button id="searchBtn" onclick="searchWeather()">搜尋</button>
+      </div>
+      <div class="quick-cities">
+        <button onclick="quickCity('台北')">台北</button>
+        <button onclick="quickCity('台中')">台中</button>
+        <button onclick="quickCity('高雄')">高雄</button>
+        <button onclick="quickCity('東京')">東京</button>
+        <button onclick="quickCity('新加坡')">新加坡</button>
+        <button onclick="quickCity('上海')">上海</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 天氣顯示區 -->
+  <section class="weather-area" id="weather">
+    <div class="status" id="status"></div>
+
+    <div class="weather-hero" id="weatherHero" style="display:none">
+      <div class="city" id="cityName">—</div>
+      <div class="region" id="regionName"></div>
+      <div class="big-temp"><span id="bigTemp">—</span><span>°</span></div>
+      <div class="condition" id="condition">—</div>
+      <div class="updated" id="updated"></div>
+    </div>
+
+    <div class="detail-grid" id="detailGrid" style="display:none">
+      <div class="detail-card">
+        <div class="label">🌡️ 體感溫度</div>
+        <div class="value" id="feelsLike">—<small>°</small></div>
+      </div>
+      <div class="detail-card">
+        <div class="label">💧 濕度</div>
+        <div class="value" id="humidity">—<small>%</small></div>
+      </div>
+      <div class="detail-card">
+        <div class="label">💨 風速</div>
+        <div class="value" id="wind">—<small>km/h</small></div>
+      </div>
+    </div>
+
+    <div id="hourlySection" style="display:none">
+      <div class="hourly-title">逐時預報</div>
+      <div class="hourly-scroll" id="hourlyList"></div>
+    </div>
+
+    <div id="dailySection" style="display:none">
+      <div class="daily-title">未來 5 日預報</div>
+      <div class="daily-list" id="dailyList"></div>
+    </div>
+  </section>
+
+  <!-- 致敬區 -->
+  <section class="tribute" id="tribute">
+    <h2>大師精神</h2>
+    <div class="tribute-grid">
+      <div class="tribute-card">
+        <div class="qi">🎯</div>
+        <div class="qt">「設計不只是它看起來怎樣、感覺怎樣。設計是它如何運作。」</div>
+        <div class="qa">— Steve Jobs</div>
+      </div>
+      <div class="tribute-card">
+        <div class="qi">⚡</div>
+        <div class="qt">「創新，是區分領導者與追隨者的唯一方式。」</div>
+        <div class="qa">— Steve Jobs</div>
+      </div>
+      <div class="tribute-card">
+        <div class="qi">🍎</div>
+        <div class="qt">「你的時間有限，別浪費在過別人的生活上。」</div>
+        <div class="qa">— Steve Jobs</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 頁尾 -->
+  <footer class="footer">
+    <div class="apple">“Stay hungry, stay foolish.” — Steve Jobs</div>
+    <div>Apple 天氣風格致敬 · 華通電腦內部測試服務</div>
+    <div>資料來源：Open-Meteo（經公司代理轉接）</div>
+  </footer>
+
+  <script>
+    // ===== 天氣代碼對照 =====
+    const WMO = {
+      0:  { t: "晴",       i: "☀️" },
+      1:  { t: "大致晴朗", i: "🌤️" },
+      2:  { t: "多雲",     i: "⛅" },
+      3:  { t: "陰天",     i: "☁️" },
+      45: { t: "霧",       i: "🌫️" },
+      48: { t: "霧凇",     i: "🌫️" },
+      51: { t: "毛毛雨",   i: "🌦️" },
+      53: { t: "毛毛雨",   i: "🌦️" },
+      55: { t: "毛毛雨",   i: "🌦️" },
+      61: { t: "小雨",     i: "🌧️" },
+      63: { t: "中雨",     i: "🌧️" },
+      65: { t: "大雨",     i: "🌧️" },
+      71: { t: "小雪",     i: "🌨️" },
+      73: { t: "中雪",     i: "🌨️" },
+      75: { t: "大雪",     i: "❄️" },
+      80: { t: "陣雨",     i: "🌦️" },
+      81: { t: "陣雨",     i: "🌧️" },
+      82: { t: "強陣雨",   i: "⛈️" },
+      95: { t: "雷雨",     i: "⛈️" },
+      96: { t: "雷雨伴冰雹", i: "⛈️" },
+      99: { t: "強雷雨",   i: "⛈️" }
+    };
+
+    const WEEKDAYS = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+
+    // 台灣城市座標（快速對照）
+    const TAIWAN_CITIES = {
+      "台北": [25.03, 121.56], "新北": [25.01, 121.46], "基隆": [25.13, 121.74],
+      "桃園": [24.99, 121.30], "新竹": [24.81, 120.97], "苗栗": [24.56, 120.82],
+      "台中": [24.14, 120.67], "彰化": [24.08, 120.54], "南投": [23.91, 120.69],
+      "雲林": [23.71, 120.43], "嘉義": [23.48, 120.45], "台南": [22.99, 120.21],
+      "高雄": [22.62, 120.31], "屏東": [22.55, 120.55], "宜蘭": [24.70, 121.74],
+      "花蓮": [23.98, 121.60], "台東": [22.76, 121.15], "澎湖": [23.57, 119.58],
+      "金門": [24.44, 118.32], "馬祖": [26.16, 119.95],
+      "香港": [22.32, 114.17], "澳門": [22.20, 113.55],
+      "上海": [31.23, 121.47], "北京": [39.90, 116.40], "深圳": [22.54, 114.06],
+      "廣州": [23.13, 113.26], "東京": [35.68, 139.69], "新加坡": [1.35, 103.82]
+    };
+
+    function getCoords(name) {
+      name = name.trim();
+      if (TAIWAN_CITIES[name]) return { name, coords: TAIWAN_CITIES[name] };
+      return { name, coords: null };
+    }
+
+    async function searchWeather() {
+      const input = document.getElementById("cityInput").value.trim();
+      const btn = document.getElementById("searchBtn");
+      const status = document.getElementById("status");
+
+      if (!input) { status.textContent = "請輸入城市名稱"; status.className = "status error"; return; }
+
+      btn.disabled = true;
+      status.textContent = "正在查詢天氣…";
+      status.className = "status";
+
+      const city = getCoords(input);
+      let url = "/api/weather?city=" + encodeURIComponent(city.name);
+      if (city.coords) url += "&lat=" + city.coords[0] + "&lon=" + city.coords[1];
+
+      try {
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "查詢失敗");
+        render(data, city.name);
+        status.textContent = "";
+      } catch (e) {
+        status.textContent = "查詢失敗：" + e.message;
+        status.className = "status error";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function quickCity(city) {
+      document.getElementById("cityInput").value = city;
+      searchWeather();
+    }
+
+    function render(data, cityName) {
+      const w = WMO[data.weather_code] || { t: "未知", i: "🌡️" };
+
+      document.getElementById("weatherHero").style.display = "block";
+      document.getElementById("detailGrid").style.display = "grid";
+      document.getElementById("cityName").textContent = "📍 " + (data.city_resolved || cityName);
+      document.getElementById("regionName").textContent = "現在天氣";
+      document.getElementById("bigTemp").textContent = data.temperature;
+      document.getElementById("condition").textContent = w.i + " " + w.t;
+      document.getElementById("updated").textContent = "更新時間 " + (data.updated || "").replace("T", " ");
+
+      document.getElementById("feelsLike").innerHTML = data.apparent_temperature + "<small>°</small>";
+      document.getElementById("humidity").innerHTML = data.humidity + "<small>%</small>";
+      document.getElementById("wind").innerHTML = data.wind_speed + "<small>km/h</small>";
+
+      // 逐時
+      const hourly = data.hourly || [];
+      if (hourly.length) {
+        document.getElementById("hourlySection").style.display = "block";
+        document.getElementById("hourlyList").innerHTML = hourly.map(h => `
+          <div class="hour-card">
+            <div class="h">${h.time}</div>
+            <div class="i">${(WMO[h.code] || {i:"🌡️"}).i}</div>
+            <div class="t">${h.temp}°</div>
+          </div>
+        `).join("");
+      } else {
+        document.getElementById("hourlySection").style.display = "none";
+      }
+
+      // 5 日
+      const daily = data.daily || [];
+      if (daily.length) {
+        document.getElementById("dailySection").style.display = "block";
+        document.getElementById("dailyList").innerHTML = daily.map(d => `
+          <div class="daily-row">
+            <div class="day">${d.day}</div>
+            <div class="di">${(WMO[d.code] || {i:"🌡️"}).i}</div>
+            <div class="hi">${d.temp_max}°</div>
+            <div class="lo">${d.temp_min}°</div>
+          </div>
+        `).join("");
+      } else {
+        document.getElementById("dailySection").style.display = "none";
+      }
+    }
+
+    document.getElementById("cityInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") searchWeather();
+    });
+
+    // 初次載入
+    searchWeather();
+  </script>
+</body>
+</html>
